@@ -10,6 +10,9 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	recoverer "github.com/gofiber/fiber/v3/middleware/recover"
+
+	"github.com/rakamohamadeka/social-trend-finder/backend/internal/middleware"
 	"github.com/rakamohamadeka/social-trend-finder/backend/internal/config"
 	"github.com/rakamohamadeka/social-trend-finder/backend/internal/handler"
 	"github.com/rakamohamadeka/social-trend-finder/backend/internal/pkg/database"
@@ -41,10 +44,24 @@ func run() error {
 	}
 	log.Info("database terhubung")
 
+		auth, err := middleware.NewAuth(cfg.SupabaseJWKSURL, cfg.SupabaseJWTIssuer)
+	if err != nil {
+		return err
+	}
+	log.Info("JWKS dimuat")
+
 	app := fiber.New(fiber.Config{AppName: "Social Trend Finder API"})
+	app.Use(recoverer.New())
 
 	healthHandler := handler.NewHealthHandler(db)
+	meHandler := handler.NewMeHandler()
+
+	// Publik
 	app.Get("/health", healthHandler.Check)
+
+	// Terproteksi
+	api := app.Group("/api/v1", auth.Require())
+	api.Get("/me", meHandler.Get)
 
 	errCh := make(chan error, 1)
 	go func() { errCh <- app.Listen(":" + cfg.Port) }()

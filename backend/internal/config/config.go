@@ -37,7 +37,13 @@ func Load() (*Config, error) {
 	// Untuk saat ini hanya DATABASE_URL yang wajib.
 	// Variabel Supabase JWT akan diwajibkan di langkah 5.
 	if cfg.DatabaseURL == "" {
-		return nil, fmt.Errorf("DATABASE_URL wajib diisi")
+	return nil, fmt.Errorf("DATABASE_URL wajib diisi")
+	}
+	if cfg.SupabaseJWKSURL == "" {
+		return nil, fmt.Errorf("SUPABASE_JWKS_URL wajib diisi")
+	}
+	if cfg.SupabaseJWTIssuer == "" {
+		return nil, fmt.Errorf("SUPABASE_JWT_ISSUER wajib diisi")
 	}
 	return cfg, nil
 }
