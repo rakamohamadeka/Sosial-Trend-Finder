@@ -1,0 +1,29 @@
+# Environment (jangan pernah di-commit)
+.env
+.env.*
+!.env.example
+
+# Go
+*.exe
+*.test
+*.out
+bin/
+tmp/
+coverage.out
+
+# Node / Nuxt
+node_modules/
+.nuxt/
+.output/
+.nitro/
+.cache/
+dist/
+
+# Log
+*.log
+npm-debug.log*
+
+# OS dan editor
+.DS_Store
+Thumbs.db
+.idea/
