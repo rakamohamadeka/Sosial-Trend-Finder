@@ -348,7 +348,7 @@ npm run dev
 | Variabel | Keterangan |
 |---|---|
 | `NUXT_PUBLIC_SUPABASE_URL` | URL project Supabase |
-| `NUXT_PUBLIC_SUPABASE_ANON_KEY` | Anon/publishable key (aman untuk publik) |
+| `NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key `sb_publishable_...` (aman untuk publik) |
 | `NUXT_API_BASE` | URL backend Fiber. **Privat**, hanya terbaca di server Nuxt (jangan diberi prefix `NUXT_PUBLIC_`) |
 
 > Jangan pernah menaruh service role key atau API key pihak ketiga di variabel frontend.
@@ -363,50 +363,273 @@ Catatan: project Supabase Free dapat otomatis di-pause setelah sekitar satu ming
 
 ## 15. Roadmap
 
+Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per satu), dan **Selesai bila** (kriteria yang bisa dites). Kerjakan tiap sprint di branch pendek (`feat/...`), lalu merge ke `main`.
+
 ### Sprint 1 — Project Foundation
 
-- Membuat repository, setup backend Fiber v3 dan frontend Nuxt + Nuxt UI.
-- Membuat project Supabase dan menghubungkan Fiber ke PostgreSQL (perhatikan konfigurasi pooler).
-- Setup migration, Supabase Auth, dan JWT middleware.
-- Membuat proxy Nuxt (`server/api/v1/[...path].ts`) ke Fiber.
+**Tujuan:** jalur dari browser ke database terbukti berfungsi: login di Nuxt, request lewat proxy, Fiber memvalidasi token Supabase, dan data tersimpan di PostgreSQL.
+
+**Langkah**
+
+1. **Rapikan repository**
+   - Buat struktur `backend/` sesuai [Struktur Folder](#11-struktur-folder), tambahkan `.gitkeep` di folder kosong.
+   - Taruh `README.md` di root, buat `.gitignore` di root (`.env`, `.env.*` kecuali `.env.example`, `node_modules/`, `.nuxt/`, `.output/`, binary Go).
+   - Buat `backend/.env.example`, lalu buktikan `.env` diabaikan: `git check-ignore -v backend/.env`.
+   - Pastikan branch utama `main`, lalu commit dan push.
+2. **Buat project Supabase**
+   - Buat project (region Singapore), simpan database password di password manager.
+   - Aktifkan *automatic RLS* pada tabel baru.
+   - Catat Project URL, Project Ref, dan **publishable key** (`sb_publishable_...`). Secret key tidak dipakai.
+   - Tentukan `SUPABASE_JWKS_URL` (`https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`) dan `SUPABASE_JWT_ISSUER` (`https://<ref>.supabase.co/auth/v1`). Buka URL JWKS di browser; `keys` harus berisi data (jika kosong, migrasikan ke asymmetric JWT signing keys di Project Settings).
+   - Ambil connection string dari tombol **Connect**: pooler port 6543 untuk `DATABASE_URL`, session pooler port 5432 untuk `DATABASE_URL_DIRECT`. Username pooler berbentuk `postgres.<project-ref>`.
+   - Aktifkan Email auth, matikan *Confirm email* untuk development, isi Site URL `http://localhost:3000`, lalu buat satu user uji (Auto Confirm).
+   - Isi `backend/.env` dan pastikan tidak muncul di `git status`.
+3. **Setup backend dan koneksi database**
+   - `go mod init`, lalu pasang Fiber v3, GORM, driver postgres, pgx v5, Zap, dan godotenv.
+   - Buat `internal/config` (baca env, validasi variabel wajib), `internal/pkg/logger`, dan `internal/pkg/database` (GORM dengan `PreferSimpleProtocol: true`, batas koneksi, dan ping saat start).
+   - Buat `GET /health` yang mengecek database, dan graceful shutdown di `cmd/api/main.go`.
+   - Tes: `curl localhost:8080/health` mengembalikan `{"db":"ok","status":"ok"}`.
+4. **Migration pertama**
+   - Pasang CLI golang-migrate (`go install -tags 'postgres' ...`) dan pastikan `migrate -version` jalan.
+   - Buat migration `profiles` (`id` UUID referensi `auth.users`, `email`, `created_at`, `updated_at`) dengan `ENABLE ROW LEVEL SECURITY`.
+   - Jalankan `up` memakai `DATABASE_URL_DIRECT`, verifikasi tabel di dashboard, lalu uji `down 1` dan `up` lagi.
+5. **JWT middleware di Fiber**
+   - Pasang `golang-jwt/jwt/v5` dan `keyfunc/v3`.
+   - Buat middleware yang memvalidasi signature (JWKS), algoritma (ES256/RS256), issuer, audience `authenticated`, dan expiry; simpan `sub` sebagai user ID di context.
+   - Buat group `/api/v1` terproteksi dan endpoint `GET /api/v1/me`.
+   - Tes empat skenario dengan curl: tanpa token (401), token palsu (401), token valid dari user uji (200 dengan `user_id` benar), dan `/health` tetap publik.
+6. **Setup frontend**
+   - Inisialisasi Nuxt di `frontend/`, tambahkan Nuxt UI, Pinia, dan `@supabase/supabase-js`.
+   - Isi `frontend/.env` (`NUXT_PUBLIC_SUPABASE_URL`, `NUXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NUXT_API_BASE`).
+   - Buat proxy `server/api/v1/[...path].ts` ke Fiber.
+   - Buat plugin klien Supabase dan halaman login sederhana.
+   - Setelah login, panggil `/api/v1/me` lewat proxy dengan Bearer Token dan tampilkan hasilnya.
+
+**Selesai bila**
+
+- [ ] `/health` mengembalikan `db: ok`.
+- [ ] Tabel `profiles` ada dengan RLS aktif, `up` dan `down` teruji.
+- [ ] `/api/v1/me` menolak token tidak valid dan menerima token valid.
+- [ ] Login di Nuxt berhasil dan `/api/v1/me` terpanggil lewat proxy (URL backend tidak terlihat di tab Network).
+- [ ] Tidak ada secret atau `.env` di Git.
 
 ### Sprint 2 — Core Backend
 
-- Struktur Handler, Service, Repository.
-- Model, migration, endpoint profil dan keyword.
-- Validasi request/response dan unit test.
+**Tujuan:** fondasi data dan lapisan Handler → Service → Repository siap, dengan kepemilikan data pengguna dijaga di setiap query.
+
+**Langkah**
+
+1. **Migration tabel inti** (satu migration per kelompok tabel, masing-masing dengan `down` dan `ENABLE ROW LEVEL SECURITY`):
+   - `platforms` (seed: `youtube`, `google_trends`) dan `keywords` (`user_id`, `term`, `region`, unik per `user_id` + `term` + `region`).
+   - `search_jobs`: `id`, `user_id`, `type`, `payload` (JSONB), `status`, `attempts`, `max_attempts`, `run_at`, `locked_at`, `last_error`, `created_at`, `updated_at`.
+   - `search_histories` (dengan `job_id`), `trend_snapshots`, `trend_metrics`, `related_keywords`, `ai_analyses`.
+   - Tambahkan index untuk `user_id`, `keyword_id`, `captured_at`, dan `(status, run_at)` pada `search_jobs`.
+2. **Model dan Repository**
+   - Buat model GORM di `internal/model`.
+   - Buat repository per entitas di `internal/repository` dengan interface; semua query data pengguna menerima `userID` dan memfilter `WHERE user_id = ?`.
+3. **Service**
+   - Buat service di `internal/service` yang bergantung pada interface repository (agar mudah dimock).
+   - `ProfileService.EnsureProfile`: upsert profil dari `sub` dan `email` token saat pertama kali `/me` diakses.
+4. **Handler dan routing**
+   - Perluas `GET /api/v1/me` agar mengembalikan profil dari database.
+   - Buat `GET /api/v1/keywords` (dengan pagination: `page`, `limit`, batas maksimum) dan `GET /api/v1/keywords/:id` (404 jika bukan milik pengguna).
+5. **Validasi dan format error**
+   - Pasang `go-playground/validator`; validasi body, query, dan parameter path.
+   - Satukan format error: `{"error":{"code":"...","message":"..."}}` dan petakan error domain ke status HTTP yang tepat.
+6. **Rate limiting dan CORS**
+   - Pasang rate limiter Fiber pada `/api/v1`.
+   - Atur CORS dari `CORS_ALLOWED_ORIGINS` untuk kebutuhan development.
+7. **Unit test**
+   - Tes service dengan repository palsu: kepemilikan data, pagination, validasi input.
+   - Tes middleware auth dengan token yang dibuat lokal (valid, kedaluwarsa, issuer salah).
+
+**Selesai bila**
+
+- [ ] Semua migration berjalan `up` dan `down` tanpa error.
+- [ ] Pengguna A tidak bisa membaca keyword milik pengguna B (dibuktikan lewat test).
+- [ ] `/api/v1/me` membuat profil otomatis pada akses pertama.
+- [ ] `go test ./...` hijau.
 
 ### Sprint 3 — Spike Provider Data (risiko tertinggi)
 
-- Membuat provider interface.
-- Integrasi YouTube Data API sebagai provider pertama.
-- Evaluasi opsi Google Trends (lihat [Risiko](#19-risiko-dan-keputusan-terbuka)) dan putuskan pendekatannya.
-- Menyimpan snapshot tren pertama ke database.
+**Tujuan:** membuktikan sumber data bisa dipakai secara legal dan stabil sebelum membangun UI di atasnya.
+
+**Langkah**
+
+1. **Provider interface**
+   - Buat `TrendProvider` di `internal/provider` (`Name`, `FetchTrend`, `FetchRelated`) beserta tipe `TrendQuery` dan `TrendResult`.
+   - Buat registry sederhana untuk memilih provider berdasarkan nama platform.
+2. **YouTube Data API**
+   - Buat project di Google Cloud, aktifkan YouTube Data API v3, buat API key, batasi key ke API tersebut, simpan di `YOUTUBE_API_KEY`.
+   - Implementasikan provider YouTube dengan `regionCode=ID`. Pertimbangkan `videos.list` (chart `mostPopular`, biaya 1 unit) sebelum `search.list` (100 unit per panggilan).
+   - Tangani error kuota (`quotaExceeded`) dan timeout dengan jelas.
+3. **Penyimpanan snapshot**
+   - Simpan hasil ke `trend_snapshots` dan `trend_metrics`, termasuk parameter query (keyword, region, rentang waktu) dan waktu pengambilan.
+   - Buat deduplikasi: jangan simpan snapshot yang sama dalam jendela waktu tertentu.
+4. **Evaluasi Google Trends**
+   - Bandingkan opsi: Google Trends API (akses terbatas), penyedia pihak ketiga, atau tidak memakainya di MVP.
+   - Catat keputusan, alasan, biaya, dan risiko ToS di bagian [Risiko](#19-risiko-dan-keputusan-terbuka).
+5. **Fallback related keywords**
+   - Tentukan sumber fallback (misalnya diturunkan dari judul video) dan implementasikan versi sederhana.
+6. **Tes**
+   - Tes provider dengan HTTP client yang dimock (tanpa memakai kuota asli); satu tes manual terhadap API sungguhan.
+
+**Selesai bila**
+
+- [ ] Minimal satu provider mengambil data nyata dan tersimpan di `trend_snapshots`.
+- [ ] Keputusan Google Trends tercatat.
+- [ ] Penggunaan kuota harian terukur dan ada strategi penghematan (cache/dedup).
 
 ### Sprint 4 — Frontend Foundation
 
-- Login/logout, dashboard layout, halaman dashboard dan keyword search.
-- Integrasi frontend dengan REST API.
+**Tujuan:** pengguna bisa login, melihat dashboard, dan menjalankan pencarian lewat UI.
+
+**Langkah**
+
+1. **Auth di frontend**
+   - Buat plugin Supabase dan store Pinia untuk sesi (login, register, logout, refresh token otomatis).
+   - Buat route middleware yang mengarahkan pengguna belum login ke halaman login.
+   - Buat halaman login dan register dengan validasi dan pesan error.
+2. **Lapisan API**
+   - Buat composable `useApi` yang memanggil `/api/v1/...` (melalui proxy) dan menyertakan Bearer Token.
+   - Tangani 401 (arahkan ke login) dan error umum (toast).
+3. **Layout dan navigasi**
+   - Buat layout dashboard (sidebar/header, tombol logout) dengan Nuxt UI.
+4. **Halaman**
+   - Dashboard (awalnya kerangka dengan data keyword terbaru).
+   - Keyword Search: input keyword, pilih platform, rentang waktu, tombol cari; tampilkan status dan hasil.
+   - Daftar keyword dan riwayat pencarian dengan pagination.
+5. **State loading dan error**
+   - Tambahkan skeleton, empty state, dan penanganan error di setiap halaman.
+
+**Selesai bila**
+
+- [ ] Register, login, dan logout bekerja; halaman terproteksi tidak bisa dibuka tanpa login.
+- [ ] Pencarian dari UI membuat permintaan ke API dan hasilnya tampil.
+- [ ] Tidak ada URL backend atau secret di tab Network maupun bundle frontend.
 
 ### Sprint 5 — Background Worker
 
-- Job queue berbasis PostgreSQL (`SKIP LOCKED`).
-- Worker pengambilan data, scheduler, retry, dan penanganan kegagalan.
+**Tujuan:** pengambilan data berjalan di latar belakang secara andal, tidak di dalam request pengguna.
+
+**Langkah**
+
+1. **Alur pencarian berbasis job**
+   - `POST /api/v1/search` memvalidasi input, membuat baris `search_jobs` (status `pending`) dan `search_histories`, lalu langsung mengembalikan `job_id`.
+   - `GET /api/v1/search/:id` mengembalikan status dan hasil; frontend melakukan polling berkala.
+2. **Worker**
+   - Buat `cmd/worker/main.go` dengan loop polling dan graceful shutdown.
+   - Ambil job dengan satu query atomik:
+     ```sql
+     UPDATE search_jobs
+     SET status = 'running', locked_at = now(), attempts = attempts + 1
+     WHERE id = (
+       SELECT id FROM search_jobs
+       WHERE status = 'pending' AND run_at <= now()
+       ORDER BY run_at
+       FOR UPDATE SKIP LOCKED
+       LIMIT 1
+     )
+     RETURNING *;
+     ```
+   - Dispatch berdasarkan `type` (`fetch_trend`, `ai_analysis`) ke handler job masing-masing.
+3. **Retry dan kegagalan**
+   - Jika gagal: simpan `last_error`, jadwalkan ulang dengan exponential backoff lewat `run_at`, dan tandai `failed` setelah `max_attempts`.
+   - Pemulihan job macet: job `running` dengan `locked_at` terlalu lama dikembalikan ke `pending`.
+4. **Scheduler**
+   - Pasang `robfig/cron`; buat job terjadwal yang memperbarui snapshot keyword yang dipantau.
+   - Batasi jumlah panggilan terjadwal agar kuota provider aman.
+5. **Tes**
+   - Tes klaim job (tidak ada pemrosesan ganda saat dua worker berjalan), retry, dan pemulihan job macet.
+
+**Selesai bila**
+
+- [ ] Pencarian dari UI berjalan lewat job dan statusnya berubah `pending → running → done`.
+- [ ] Dua worker berjalan bersamaan tanpa memproses job yang sama.
+- [ ] Job gagal diulang dengan backoff lalu berakhir `failed` dengan `last_error` terisi.
 
 ### Sprint 6 — Trend Analytics
 
-- Perhitungan perubahan tren dan kategori Rising/Stable/Declining.
-- Grafik historis, related keywords, dan halaman detail keyword.
+**Tujuan:** data snapshot berubah menjadi insight yang bisa dibaca: arah tren, grafik, dan keyword terkait.
+
+**Langkah**
+
+1. **Perhitungan tren**
+   - Tentukan aturan yang tertulis jelas: bandingkan rata-rata periode terbaru dengan periode sebelumnya; ambang perubahan (mis. ±10%) menentukan **Rising**, **Stable**, atau **Declining**.
+   - Hanya bandingkan data dari query yang sama (nilai Google Trends bersifat relatif).
+   - Simpan hasil ke `trend_metrics`; tulis unit test untuk aturan ini, termasuk kasus data sedikit.
+2. **Endpoint**
+   - `GET /api/v1/keywords/:id/history` (dengan rentang waktu) dan `GET /api/v1/keywords/:id/related`.
+   - Lengkapi `GET /api/v1/dashboard` (keyword naik, tren terbaru, aktivitas pencarian).
+3. **Frontend**
+   - Komponen grafik ECharts (garis historis) dan perbandingan antar-keyword.
+   - Halaman detail keyword: grafik, kategori tren, perubahan, waktu pengambilan, sumber data, related keywords.
+   - Lengkapi dashboard dengan data nyata.
+
+**Selesai bila**
+
+- [ ] Detail keyword menampilkan grafik historis dan kategori tren yang benar.
+- [ ] Related keywords tampil (atau fallback-nya) dan kosongnya ditangani dengan baik.
+- [ ] Aturan Rising/Stable/Declining teruji otomatis.
 
 ### Sprint 7 — AI Integration
 
-- Integrasi OpenAI API, analisis tren, ringkasan, insight, dan generator ide konten.
-- Caching hasil dan batas penggunaan per pengguna.
+**Tujuan:** analisis AI yang berguna, terkendali biayanya, dan tidak menghambat request pengguna.
+
+**Langkah**
+
+1. **Klien OpenAI**
+   - Buat service di balik interface (agar bisa dimock), baca `OPENAI_API_KEY` dari env, pasang timeout dan retry.
+2. **Prompt dan output terstruktur**
+   - Rancang prompt dari data snapshot dan metrik (bukan dari klaim di luar data); minta output JSON dengan skema tetap (ringkasan, kemungkinan alasan, insight, ide konten, rekomendasi keyword) dan validasi sebelum disimpan.
+3. **Alur analisis**
+   - `POST /api/v1/keywords/:id/analyze` membuat job `ai_analysis`; worker memanggil OpenAI dan menyimpan hasil ke `ai_analyses`.
+4. **Caching dan batas biaya**
+   - Gunakan ulang hasil jika data snapshot belum berubah (kunci berdasarkan keyword + hash data).
+   - Terapkan batas penggunaan per pengguna per hari, dan catat jumlah token.
+5. **Frontend**
+   - Tampilkan ringkasan, insight, dan ide konten di halaman detail; tampilkan status loading dan error; ringkasan AI di dashboard.
+6. **Tes**
+   - Tes service dengan klien OpenAI palsu: parsing output, penolakan output tidak valid, batas penggunaan, cache.
+
+**Selesai bila**
+
+- [ ] Analisis berjalan lewat job dan tersimpan di `ai_analyses`.
+- [ ] Permintaan berulang tanpa data baru tidak memanggil OpenAI lagi.
+- [ ] Batas harian per pengguna bekerja.
 
 ### Sprint 8 — Stabilization
 
-- Pengujian end-to-end, optimasi query, penanganan error, dan security review.
-- Deployment frontend, backend, dan worker.
+**Tujuan:** aplikasi siap dipakai: teruji, aman, cepat, dan ter-deploy.
+
+**Langkah**
+
+1. **Pengujian end-to-end**
+   - Skenario utama dengan Playwright: register, login, cari keyword, lihat grafik, minta analisis, lihat riwayat, logout.
+2. **Optimasi database**
+   - Periksa query lambat dengan `EXPLAIN ANALYZE`, tambahkan index yang kurang, pastikan semua daftar memakai pagination.
+3. **Penanganan error dan logging**
+   - Pastikan format error konsisten, tidak ada stack trace atau detail internal ke klien, dan log terstruktur (tanpa token atau data sensitif).
+4. **Security review** (centang satu per satu)
+   - JWT: issuer, audience, algoritma, dan expiry tervalidasi.
+   - Setiap query data pengguna memeriksa kepemilikan; tidak ada user ID dari request body.
+   - RLS aktif di semua tabel `public`; pertimbangkan menonaktifkan Data API.
+   - Secret hanya di environment; tidak ada secret di frontend atau Git (`git log` dicek).
+   - Rate limiting aktif; CORS sempit; Fiber dibatasi hanya dari server Nuxt jika memungkinkan.
+   - Jalankan `govulncheck ./...` dan `npm audit`.
+5. **Deployment**
+   - Deploy API dan worker sebagai dua proses terpisah (Fly.io, Railway, atau VPS), isi environment variables, dan jalankan migration sebelum rilis.
+   - Deploy frontend dengan runtime server (SSR/Nitro) dan isi `NUXT_API_BASE`.
+   - Di Supabase: aktifkan kembali *Confirm email*, perbarui Site URL dan redirect URL ke domain production.
+   - Buat health check dan rencana backup/restore.
+6. **Dokumentasi akhir**
+   - Perbarui README (cara menjalankan, deploy, environment) sesuai kondisi akhir.
+
+**Selesai bila**
+
+- [ ] Semua poin [Definition of Done](#18-definition-of-done) terpenuhi.
+- [ ] Skenario e2e utama hijau dan checklist security tuntas.
+- [ ] Aplikasi berjalan di production dengan API, worker, dan frontend yang terpisah.
 
 ## 16. Prinsip Pengembangan
 
