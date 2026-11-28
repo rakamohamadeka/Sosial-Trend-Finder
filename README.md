@@ -123,7 +123,7 @@ export default defineEventHandler((event) => {
 })
 ```
 
-> **Catatan:** Proxy menyembunyikan URL backend, bukan menggantikan keamanan. Fiber tetap wajib memvalidasi JWT. Supabase Auth tetap dipanggil langsung dari browser (normal; anon key memang publik). Pendekatan ini membutuhkan frontend yang di-deploy dengan runtime server (SSR/Nitro), bukan static (`nuxt generate`).
+> **Catatan:** Proxy menyembunyikan URL backend, bukan menggantikan keamanan. Fiber tetap wajib memvalidasi JWT. Supabase Auth tetap dipanggil langsung dari browser (normal; anon key memang publik). Pendekatan ini membutuhkan frontend yang di-deploy sebagai server Nitro (`nuxt build`), bukan static (`nuxt generate`). Aplikasi memakai `ssr: false` (halaman dirender di browser karena sesi Supabase ada di browser), tetapi folder `server/` tetap berjalan sebagai server.
 
 ### Layering Backend
 
@@ -158,7 +158,7 @@ Menampilkan keyword terkait dari provider. Jika provider tidak menyediakannya, g
 
 Analisis berdasarkan popularitas, perubahan dalam periode tertentu, arah tren, dan perbandingan antar-keyword. Kategori awal: **Rising**, **Stable**, **Declining**.
 
-> **Catatan metodologi:** Nilai Google Trends bersifat relatif (skala 0–100) terhadap query yang sama. Perbandingan antar-keyword atau antar-periode hanya valid jika datanya diambil dalam satu permintaan yang sama. Simpan nilai mentah beserta parameter query (keyword, region, rentang waktu) di snapshot, dan hitung kategori tren dengan aturan yang jelas (misalnya ambang persentase perubahan antar-periode).
+> **Catatan metodologi:** Nilai tiap sumber punya makna berbeda dan tidak boleh dicampur dalam satu grafik tanpa label sumber. Jumlah kunjungan Wikipedia adalah angka absolut (bisa dibandingkan antar-periode), sedangkan Google Trends di situs web bersifat relatif (skala 0–100) per permintaan; Trends API alpha memakai skala yang konsisten antar-request, tetapi tetap bukan volume pencarian absolut. Bandingkan hanya data dari sumber dan query yang sama. Simpan nilai mentah beserta parameter query (keyword, region, rentang waktu) di snapshot, dan hitung kategori tren dengan aturan yang jelas (misalnya ambang persentase perubahan antar-periode).
 
 ### 5.6 AI Trend Analysis (tahap lanjutan)
 
@@ -172,8 +172,11 @@ Menyimpan riwayat pencarian dan hasil analisis agar dapat dilihat kembali.
 
 | Platform | Kegunaan | Catatan |
 |---|---|---|
-| YouTube Data API | Tren dan pencarian video | API resmi, kuota gratis 10.000 unit/hari. `search.list` memakan 100 unit per panggilan (±100 pencarian/hari). |
-| Google Trends | Popularitas dan perubahan minat pencarian | Tidak ada API publik yang stabil. Lihat [Risiko](#19-risiko-dan-keputusan-terbuka). |
+| YouTube Data API | Tren dan pencarian video | Resmi dan gratis. Kuota 10.000 unit/hari. `videos.list` (chart `mostPopular`, `regionCode=ID`) hanya 1 unit; `search.list` 100 unit per panggilan (±100 pencarian/hari). **Provider pertama.** |
+| Wikipedia Pageviews API | Time series minat per topik/artikel (`id.wikipedia`), daftar artikel terpopuler harian | Resmi, gratis, tanpa API key, data CC0. Wajib User-Agent deskriptif dengan kontak. Batas publik 200 request/menit per User-Agent. Hanya mencakup topik yang punya artikel Wikipedia. **Provider kedua.** |
+| Google Trends API (alpha) | Minat pencarian dengan skala konsisten antar-request | Resmi tetapi alpha dan hanya untuk penguji yang disetujui (perlu mengajukan lewat formulir Google). Ditambahkan **hanya jika** akses disetujui. Jangan memakai pustaka scraping tidak resmi. |
+
+**Keputusan sumber data (gratis):** MVP memakai YouTube dan Wikipedia Pageviews. Ajukan akses Google Trends API alpha secara paralel; karena memakai provider interface, provider baru bisa ditambahkan tanpa mengubah business logic. Definition of Done ("minimal satu provider") sudah terpenuhi oleh dua sumber pertama.
 
 Integrasi memakai provider interface agar sumber dapat ditambah atau diganti tanpa mengubah business logic. Hindari scraping yang melanggar ketentuan layanan. Untuk menghemat kuota: cache hasil, deduplikasi snapshot, dan batasi pencarian terjadwal.
 
@@ -355,7 +358,7 @@ npm run dev
 
 ## 14. Deployment
 
-- **Frontend:** harus berjalan dengan runtime server (SSR/Nitro) agar proxy berfungsi, mis. Vercel, Netlify, Cloudflare, atau Node. Static hosting (`nuxt generate`) tidak cocok.
+- **Frontend:** `ssr: false`, tetapi harus di-deploy sebagai server Nitro (`nuxt build`) agar proxy `server/` berfungsi, mis. Vercel, Netlify, Cloudflare, atau Node. Static hosting (`nuxt generate`) tidak cocok.
 - **Backend API dan worker:** dua proses terpisah di platform yang mendukung proses Go jangka panjang (mis. Fly.io, Railway, atau VPS kecil). Jika memungkinkan, batasi akses API hanya dari server Nuxt (private networking atau allowlist).
 - **Database:** Supabase Free.
 
@@ -452,32 +455,36 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
 
 ### Sprint 3 — Spike Provider Data (risiko tertinggi)
 
-**Tujuan:** membuktikan sumber data bisa dipakai secara legal dan stabil sebelum membangun UI di atasnya.
+**Tujuan:** membuktikan sumber data gratis bisa dipakai secara legal dan stabil sebelum membangun UI di atasnya.
 
 **Langkah**
 
 1. **Provider interface**
    - Buat `TrendProvider` di `internal/provider` (`Name`, `FetchTrend`, `FetchRelated`) beserta tipe `TrendQuery` dan `TrendResult`.
    - Buat registry sederhana untuk memilih provider berdasarkan nama platform.
-2. **YouTube Data API**
+2. **YouTube Data API (provider pertama)**
    - Buat project di Google Cloud, aktifkan YouTube Data API v3, buat API key, batasi key ke API tersebut, simpan di `YOUTUBE_API_KEY`.
-   - Implementasikan provider YouTube dengan `regionCode=ID`. Pertimbangkan `videos.list` (chart `mostPopular`, biaya 1 unit) sebelum `search.list` (100 unit per panggilan).
+   - Implementasikan provider dengan `regionCode=ID`. Pakai `videos.list` (chart `mostPopular`, 1 unit) lebih dulu; gunakan `search.list` (100 unit) hanya bila perlu.
    - Tangani error kuota (`quotaExceeded`) dan timeout dengan jelas.
-3. **Penyimpanan snapshot**
-   - Simpan hasil ke `trend_snapshots` dan `trend_metrics`, termasuk parameter query (keyword, region, rentang waktu) dan waktu pengambilan.
+3. **Wikipedia Pageviews (provider kedua)**
+   - Implementasikan provider untuk jumlah kunjungan harian per artikel di `id.wikipedia` (`access=all-access`, `agent=user`) dan daftar artikel terpopuler harian.
+   - Kirim `User-Agent` deskriptif dengan kontak (nama aplikasi dan email/URL), patuhi batas 200 request/menit, dan tangani 404 (artikel tidak ada) sebagai hasil kosong, bukan error.
+   - Petakan keyword ke judul artikel secara sederhana dan cantumkan bahwa cakupan terbatas pada topik yang punya artikel.
+4. **Penyimpanan snapshot**
+   - Simpan hasil ke `trend_snapshots` dan `trend_metrics`, termasuk sumber, parameter query (keyword, region, rentang waktu), dan waktu pengambilan.
    - Buat deduplikasi: jangan simpan snapshot yang sama dalam jendela waktu tertentu.
-4. **Evaluasi Google Trends**
-   - Bandingkan opsi: Google Trends API (akses terbatas), penyedia pihak ketiga, atau tidak memakainya di MVP.
-   - Catat keputusan, alasan, biaya, dan risiko ToS di bagian [Risiko](#19-risiko-dan-keputusan-terbuka).
-5. **Fallback related keywords**
-   - Tentukan sumber fallback (misalnya diturunkan dari judul video) dan implementasikan versi sederhana.
-6. **Tes**
+5. **Google Trends API alpha (paralel, tidak memblokir)**
+   - Ajukan akses lewat formulir alpha Google dengan use case yang jelas (riset tren keyword Indonesia untuk content creator).
+   - Catat status pengajuan di bagian [Risiko](#19-risiko-dan-keputusan-terbuka). Jika disetujui, tambahkan sebagai provider ketiga; jika tidak, MVP tetap berjalan.
+6. **Fallback related keywords**
+   - Tentukan sumber fallback (misalnya diturunkan dari judul video YouTube atau tautan artikel Wikipedia) dan implementasikan versi sederhana.
+7. **Tes**
    - Tes provider dengan HTTP client yang dimock (tanpa memakai kuota asli); satu tes manual terhadap API sungguhan.
 
 **Selesai bila**
 
-- [ ] Minimal satu provider mengambil data nyata dan tersimpan di `trend_snapshots`.
-- [ ] Keputusan Google Trends tercatat.
+- [ ] YouTube dan Wikipedia mengambil data nyata dan tersimpan di `trend_snapshots`.
+- [ ] Pengajuan Google Trends alpha sudah dikirim dan statusnya tercatat.
 - [ ] Penggunaan kuota harian terukur dan ada strategi penghematan (cache/dedup).
 
 ### Sprint 4 — Frontend Foundation
@@ -619,7 +626,7 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
    - Jalankan `govulncheck ./...` dan `npm audit`.
 5. **Deployment**
    - Deploy API dan worker sebagai dua proses terpisah (Fly.io, Railway, atau VPS), isi environment variables, dan jalankan migration sebelum rilis.
-   - Deploy frontend dengan runtime server (SSR/Nitro) dan isi `NUXT_API_BASE`.
+   - Deploy frontend sebagai server Nitro (`nuxt build`, bukan `nuxt generate`) dan isi `NUXT_API_BASE`.
    - Di Supabase: aktifkan kembali *Confirm email*, perbarui Site URL dan redirect URL ke domain production.
    - Buat health check dan rencana backup/restore.
 6. **Dokumentasi akhir**
@@ -675,7 +682,8 @@ MVP siap ketika:
 
 | Risiko / Keputusan | Dampak | Rencana |
 |---|---|---|
-| Google Trends tanpa API publik stabil | Provider bisa rusak, kena rate limit, atau melanggar ToS jika memakai scraping | Evaluasi di Sprint 3: Google Trends API (akses terbatas), penyedia pihak ketiga, atau mulai hanya dengan YouTube. |
+| Google Trends API masih alpha | Akses belum tentu disetujui; scraping tidak resmi bisa rusak atau melanggar ToS | MVP memakai YouTube dan Wikipedia. Ajukan akses alpha di Sprint 3; tambahkan sebagai provider ketiga bila disetujui. |
+| Cakupan Wikipedia terbatas | Hanya topik yang punya artikel yang punya time series | Tampilkan sumber di UI; gunakan YouTube untuk tren video dan keyword lain. |
 | Kuota YouTube terbatas | Pencarian harian terbatas | Caching, deduplikasi snapshot, batasi pencarian terjadwal. |
 | Nilai tren relatif | Perbandingan tidak valid jika query berbeda | Simpan parameter query; bandingkan hanya dalam satu permintaan. |
 | Supabase Free di-pause | Aplikasi tidak bisa diakses | Pantau aktivitas; siapkan opsi upgrade/migrasi. |
