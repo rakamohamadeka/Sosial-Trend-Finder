@@ -423,7 +423,7 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
 **Langkah**
 
 1. **Migration tabel inti** (satu migration per kelompok tabel, masing-masing dengan `down` dan `ENABLE ROW LEVEL SECURITY`):
-   - `platforms` (seed: `youtube`, `google_trends`) dan `keywords` (`user_id`, `term`, `region`, unik per `user_id` + `term` + `region`).
+   - `platforms` (seed: `youtube`, `wikipedia`, dan `google_trends` nonaktif) dan `keywords` (`user_id`, `term`, `region`, unik per `user_id` + `term` + `region`).
    - `search_jobs`: `id`, `user_id`, `type`, `payload` (JSONB), `status`, `attempts`, `max_attempts`, `run_at`, `locked_at`, `last_error`, `created_at`, `updated_at`.
    - `search_histories` (dengan `job_id`), `trend_snapshots`, `trend_metrics`, `related_keywords`, `ai_analyses`.
    - Tambahkan index untuk `user_id`, `keyword_id`, `captured_at`, dan `(status, run_at)` pada `search_jobs`.
