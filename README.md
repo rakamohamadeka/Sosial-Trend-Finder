@@ -172,7 +172,7 @@ Menyimpan riwayat pencarian dan hasil analisis agar dapat dilihat kembali.
 
 | Platform | Kegunaan | Catatan |
 |---|---|---|
-| YouTube Data API | Tren dan pencarian video | Resmi dan gratis. Kuota 10.000 unit/hari. `videos.list` (chart `mostPopular`, `regionCode=ID`) hanya 1 unit; `search.list` 100 unit per panggilan (±100 pencarian/hari). **Provider pertama.** |
+| YouTube Data API | Tren dan pencarian video | Resmi dan gratis. Sejak 1 Juni 2026, `search.list` punya kuota sendiri: 100 panggilan/hari (tiap halaman tambahan dihitung). `videos.list` 1 unit dari kuota umum 10.000 unit/hari. **Provider pertama.** |
 | Wikipedia Pageviews API | Time series minat per topik/artikel (`id.wikipedia`), daftar artikel terpopuler harian | Resmi, gratis, tanpa API key, data CC0. Wajib User-Agent deskriptif dengan kontak. Batas publik 200 request/menit per User-Agent. Hanya mencakup topik yang punya artikel Wikipedia. **Provider kedua.** |
 | Google Trends API (alpha) | Minat pencarian dengan skala konsisten antar-request | Resmi tetapi alpha dan hanya untuk penguji yang disetujui (perlu mengajukan lewat formulir Google). Ditambahkan **hanya jika** akses disetujui. Jangan memakai pustaka scraping tidak resmi. |
 
@@ -464,7 +464,7 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
    - Buat registry sederhana untuk memilih provider berdasarkan nama platform.
 2. **YouTube Data API (provider pertama)**
    - Buat project di Google Cloud, aktifkan YouTube Data API v3, buat API key, batasi key ke API tersebut, simpan di `YOUTUBE_API_KEY`.
-   - Implementasikan provider dengan `regionCode=ID`. Tren per keyword memakai `search.list` (100 unit) lalu `videos.list` untuk statistik (1 unit), sekitar 99 pencarian per hari; hemat lewat deduplikasi. `chart=mostPopular` tidak bisa mencari keyword.
+   - Implementasikan provider dengan `regionCode=ID`. Tren per keyword memakai `search.list` (kuota sendiri, 100 panggilan/hari) lalu `videos.list` untuk statistik (1 unit dari kuota umum), maksimal 100 pencarian per hari; hemat lewat deduplikasi. `chart=mostPopular` tidak bisa mencari keyword.
    - Tangani error kuota (`quotaExceeded`) dan timeout dengan jelas.
 3. **Wikipedia Pageviews (provider kedua)**
    - Implementasikan provider untuk jumlah kunjungan harian per artikel di `id.wikipedia` (`access=all-access`, `agent=user`).
@@ -685,7 +685,7 @@ MVP siap ketika:
 |---|---|---|
 | Google Trends API masih alpha | Akses belum tentu disetujui; scraping tidak resmi bisa rusak atau melanggar ToS | MVP memakai YouTube dan Wikipedia. Ajukan akses alpha di Sprint 3; tambahkan sebagai provider ketiga bila disetujui. |
 | Cakupan Wikipedia terbatas | Hanya topik yang punya artikel yang punya time series | Tampilkan sumber di UI; gunakan YouTube untuk tren video dan keyword lain. |
-| Kuota YouTube terbatas | Pencarian harian terbatas | Caching, deduplikasi snapshot, batasi pencarian terjadwal. |
+| Kuota YouTube terbatas | `search.list` maksimal 100 panggilan/hari | Caching, deduplikasi snapshot, batasi pencarian terjadwal. |
 | Nilai tren relatif | Perbandingan tidak valid jika query berbeda | Simpan parameter query; bandingkan hanya dalam satu permintaan. |
 | Supabase Free di-pause | Aplikasi tidak bisa diakses | Pantau aktivitas; siapkan opsi upgrade/migrasi. |
 | Biaya OpenAI | Biaya tak terkendali | Caching, batas per pengguna, aktifkan setelah data stabil. |
