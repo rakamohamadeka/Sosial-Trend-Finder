@@ -429,7 +429,7 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
    - Tambahkan index untuk `user_id`, `keyword_id`, `captured_at`, dan `(status, run_at)` pada `search_jobs`.
 2. **Model dan Repository**
    - Buat model GORM di `internal/model`.
-   - Buat repository per entitas di `internal/repository` dengan interface; semua query data pengguna menerima `userID` dan memfilter `WHERE user_id = ?`.
+   - Buat repository dengan interface di `internal/repository`, hanya untuk entitas yang sudah dipakai (Sprint 2: profile dan keyword; sisanya dibuat di sprint yang memakainya). Semua query data pengguna menerima `userID` dan memfilter `WHERE user_id = ?`.
 3. **Service**
    - Buat service di `internal/service` yang bergantung pada interface repository (agar mudah dimock).
    - `ProfileService.EnsureProfile`: upsert profil dari `sub` dan `email` token saat pertama kali `/me` diakses.
