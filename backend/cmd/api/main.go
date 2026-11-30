@@ -10,6 +10,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"github.com/gofiber/fiber/v3/middleware/cors"
 	recoverer "github.com/gofiber/fiber/v3/middleware/recover"
 
 	"github.com/rakamohamadeka/social-trend-finder/backend/internal/middleware"
@@ -63,7 +64,15 @@ func run() error {
 	app.Get("/health", healthHandler.Check)
 
 	// Terproteksi
-	api := app.Group("/api/v1", auth.Require())
+	// Daftar kosong berarti "*" bagi Fiber, jadi CORS hanya dipasang bila origin diisi.
+	// Dipasang sebelum auth agar preflight OPTIONS tidak ditolak.
+	if len(cfg.CORSAllowedOrigins) > 0 {
+		app.Use("/api/v1", cors.New(cors.Config{
+			AllowOrigins: cfg.CORSAllowedOrigins,
+			AllowHeaders: []string{"Authorization", "Content-Type"},
+		}))
+	}
+	api := app.Group("/api/v1", auth.Require(), middleware.RateLimit(120, time.Minute))
 	api.Get("/me", meHandler.Get)
 	api.Get("/keywords", keywordHandler.List)
 	api.Get("/keywords/:id", keywordHandler.Get)
