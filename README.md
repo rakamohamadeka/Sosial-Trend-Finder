@@ -152,7 +152,7 @@ Menyimpan snapshot data keyword agar perubahan popularitas dapat dipantau: popul
 
 ### 5.4 Related Keywords
 
-Menampilkan keyword terkait dari provider. Jika provider tidak menyediakannya, gunakan fallback (misalnya diturunkan dari judul video YouTube, atau disarankan oleh AI pada tahap lanjutan).
+Menampilkan keyword terkait dari provider. Jika provider tidak menyediakannya, gunakan fallback. Fallback MVP: artikel `id.wikipedia` yang isinya mirip (pencarian `morelike`), ditampilkan sebagai "topik terkait", bukan frasa pencarian; saran AI bisa menyusul di tahap lanjutan. Judul video YouTube tidak dipakai (lihat [Risiko](#19-risiko-dan-keputusan-terbuka)).
 
 ### 5.5 Analytics
 
@@ -483,7 +483,8 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
    - Ajukan akses lewat formulir alpha Google dengan use case yang jelas (riset tren keyword Indonesia untuk content creator).
    - Catat status pengajuan di bagian [Risiko](#19-risiko-dan-keputusan-terbuka). Jika disetujui, tambahkan sebagai provider ketiga; jika tidak, MVP tetap berjalan.
 6. **Fallback related keywords**
-   - Tentukan sumber fallback (misalnya diturunkan dari judul video YouTube atau tautan artikel Wikipedia) dan implementasikan versi sederhana.
+   - Sumber fallback: Wikipedia `morelike` dari artikel hasil `opensearch`, maksimal 10; `score` = 1/peringkat (penanda urutan, bukan popularitas), `source` = `wikipedia_morelike`.
+   - Disimpan di `related_keywords` (tanpa migration). Daftar lama per pengguna, keyword, dan platform diganti dalam satu transaksi; daftar berumur kurang dari 24 jam dipakai ulang. Hasil kosong tidak meninggalkan baris, jadi diambil lagi pada permintaan berikutnya. Gagal mengambil data tidak menghapus daftar lama.
 7. **Tes**
    - Tes provider dengan HTTP client yang dimock (tanpa memakai kuota asli); satu tes manual terhadap API sungguhan.
 
@@ -707,6 +708,7 @@ MVP siap ketika:
 | Google Trends API masih alpha | Akses belum tentu disetujui; scraping tidak resmi bisa rusak atau melanggar ToS | MVP memakai YouTube dan Wikipedia. Ajukan akses lewat [formulir alpha](https://developers.google.com/search/apis/trends#apply); tambahkan sebagai provider ketiga bila disetujui. **Status: pengajuan (non-komersial) dikirim 30 November 2026, menunggu jawaban.** |
 | Cakupan Wikipedia terbatas | Hanya topik yang punya artikel yang punya time series | Tampilkan sumber di UI; gunakan YouTube untuk tren video dan keyword lain. |
 | Pemetaan judul Wikipedia sederhana | Keyword bisa terpetakan ke artikel yang kurang tepat (pencocokan awalan) | Tampilkan judul artikel yang dipakai di UI. |
+| Related keywords hanya dari Wikipedia | Keyword tanpa artikel tidak punya hasil; istilah gaul bisa terpetakan ke artikel yang kurang tepat (uji 30 November 2026: "mager" menghasilkan topik kesehatan jantung dan olahraga). Keyword dari judul video YouTube tidak dipakai karena termasuk data turunan (III.E.4.h). | Labeli "Topik terkait (Wikipedia)" di UI dan tampilkan artikel yang dipakai. |
 | Kuota YouTube terbatas | `search.list` maksimal 100 panggilan/hari | Caching, deduplikasi snapshot, batasi pencarian terjadwal. |
 | Kebijakan data YouTube | [Developer Policies](https://developers.google.com/youtube/terms/developer-policies) III.E.4.b/d: statistik yang diambil hanya dengan API key tidak boleh disimpan lebih dari 30 hari. III.E.4.h: dilarang membuat metrik turunan, termasuk skor tren (panduannya masih mengizinkan penjumlahan sederhana). | API menghapus data YouTube berumur lebih dari 29 hari (tiap jam); bila API mati, penghapusan tertunda sampai dinyalakan lagi. Grafik historis YouTube maksimal 30 hari. Putuskan sebelum Sprint 6 apakah kategori Rising/Stable/Declining boleh dihitung dari data YouTube. |
 | Nilai tren relatif | Perbandingan tidak valid jika query berbeda | Simpan parameter query; bandingkan hanya dalam satu permintaan. |

@@ -48,7 +48,7 @@ func NewYouTube(apiKey string, client *http.Client) (*YouTubeProvider, error) {
 // Name mengembalikan kode platform.
 func (p *YouTubeProvider) Name() string { return YouTube }
 
-// FetchRelated belum didukung; fallback dibuat di Sprint 3 langkah 6.
+// FetchRelated tidak didukung: keyword dari judul video termasuk data turunan (III.E.4.h).
 func (p *YouTubeProvider) FetchRelated(context.Context, TrendQuery) ([]RelatedKeyword, error) {
 	return nil, fmt.Errorf("youtube related: %w", ErrNotSupported)
 }

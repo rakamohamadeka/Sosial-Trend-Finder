@@ -178,7 +178,10 @@ func TestWikipediaGuards(t *testing.T) {
 	if _, err := p.FetchTrend(ctx, TrendQuery{Term: "x", From: day, To: day.AddDate(0, 0, -1)}); err == nil {
 		t.Error("From setelah To harus ditolak")
 	}
-	if _, err := p.FetchRelated(ctx, TrendQuery{Term: "x"}); !errors.Is(err, ErrNotSupported) {
-		t.Errorf("related: %v", err)
+	if _, err := p.FetchRelated(ctx, TrendQuery{Term: " "}); err == nil {
+		t.Error("related: term kosong harus ditolak")
+	}
+	if _, err := p.FetchRelated(ctx, TrendQuery{Term: "x", Region: "US"}); !errors.Is(err, ErrNotSupported) {
+		t.Errorf("related region: %v", err)
 	}
 }

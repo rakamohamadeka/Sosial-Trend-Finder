@@ -42,8 +42,12 @@ func NewSnapshotRepository(db *gorm.DB) SnapshotRepository {
 }
 
 func (r *snapshotRepository) PlatformID(ctx context.Context, code string) (int16, error) {
+	return platformID(r.db.WithContext(ctx), code)
+}
+
+func platformID(db *gorm.DB, code string) (int16, error) {
 	var p model.Platform
-	err := r.db.WithContext(ctx).Where("code = ? AND is_active", code).Take(&p).Error
+	err := db.Where("code = ? AND is_active", code).Take(&p).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return 0, ErrNotFound
 	}

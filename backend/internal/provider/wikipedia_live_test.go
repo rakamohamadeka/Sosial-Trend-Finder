@@ -35,3 +35,27 @@ func TestWikipediaLive(t *testing.T) {
 		t.Error("tidak ada data; periksa judul artikel dan bentuk respons")
 	}
 }
+
+// Dijalankan dengan WIKIPEDIA_LIVE=1; maksimal 2 request per keyword:
+//
+//	go test ./internal/provider -run WikipediaRelatedLive -v -count=1
+func TestWikipediaRelatedLive(t *testing.T) {
+	if os.Getenv("WIKIPEDIA_LIVE") != "1" {
+		t.Skip("set WIKIPEDIA_LIVE=1 untuk memakai API asli")
+	}
+	_ = godotenv.Load("../../.env")
+	p, err := NewWikipedia(os.Getenv("WIKIPEDIA_CONTACT"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, term := range []string{"kopi", "skincare", "mobil listrik", "mager"} {
+		related, err := p.FetchRelated(context.Background(), TrendQuery{Term: term, Region: "ID"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("%q: %d hasil", term, len(related))
+		for _, r := range related {
+			t.Logf("  %.2f %s", *r.Score, r.Term)
+		}
+	}
+}

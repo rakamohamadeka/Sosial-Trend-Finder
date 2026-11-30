@@ -19,6 +19,9 @@ const (
 	wikipediaPageviewsURL = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/"
 	wikipediaDays         = 30
 	wikipediaTimeout      = 10 * time.Second
+	wikipediaRelated      = 10
+	// SourceWikipediaMorelike adalah nilai related_keywords.source dari provider ini.
+	SourceWikipediaMorelike = "wikipedia_morelike"
 	// 200 request/menit; request juga dikirim satu per satu.
 	// shortcut: batas ini per proses; bagi lewat penyimpanan bersama bila API dan worker sama-sama ramai.
 	wikipediaInterval = time.Minute / 200
@@ -61,9 +64,50 @@ func NewWikipedia(contact string, client *http.Client) (*WikipediaProvider, erro
 // Name mengembalikan kode platform.
 func (p *WikipediaProvider) Name() string { return Wikipedia }
 
-// FetchRelated belum didukung; fallback dibuat di Sprint 3 langkah 6.
-func (p *WikipediaProvider) FetchRelated(context.Context, TrendQuery) ([]RelatedKeyword, error) {
-	return nil, fmt.Errorf("wikipedia related: %w", ErrNotSupported)
+// FetchRelated mengembalikan judul artikel yang isinya mirip (CirrusSearch "morelike")
+// dengan artikel yang cocok untuk q.Term. Score = 1/peringkat: penanda urutan, bukan popularitas.
+// Hasil kosong (bukan error) bila tidak ada artikel. From/To diabaikan.
+func (p *WikipediaProvider) FetchRelated(ctx context.Context, q TrendQuery) ([]RelatedKeyword, error) {
+	term := strings.TrimSpace(q.Term)
+	if term == "" {
+		return nil, errors.New("wikipedia: term wajib diisi")
+	}
+	if q.Region != "" && !strings.EqualFold(q.Region, "ID") {
+		return nil, fmt.Errorf("wikipedia region %q: %w", q.Region, ErrNotSupported)
+	}
+	title, _, err := p.findTitle(ctx, term)
+	if err != nil || title == "" {
+		return nil, err
+	}
+
+	query := url.Values{
+		"action": {"query"}, "list": {"search"}, "srsearch": {"morelike:" + title},
+		"srlimit": {strconv.Itoa(wikipediaRelated)}, "srnamespace": {"0"}, "srprop": {""}, "format": {"json"},
+	}
+	status, body, err := p.get(ctx, "morelike", wikipediaSearchURL+"?"+query.Encode())
+	if err != nil {
+		return nil, err
+	}
+	var out struct {
+		Query *struct {
+			Search []struct {
+				Title string `json:"title"`
+			} `json:"search"`
+		} `json:"query"`
+	}
+	// Error API berstatus 200 tanpa "query"; jangan dianggap hasil kosong.
+	if status != http.StatusOK || json.Unmarshal(body, &out) != nil || out.Query == nil {
+		return nil, fmt.Errorf("wikipedia morelike: respons tidak dikenali, status %d", status)
+	}
+	var related []RelatedKeyword
+	for _, it := range out.Query.Search {
+		if strings.TrimSpace(it.Title) == "" || it.Title == title {
+			continue
+		}
+		score := 1 / float64(len(related)+1)
+		related = append(related, RelatedKeyword{Term: it.Title, Score: &score, Source: SourceWikipediaMorelike})
+	}
+	return related, nil
 }
 
 // FetchTrend mengambil kunjungan harian artikel yang paling cocok dengan q.Term.
