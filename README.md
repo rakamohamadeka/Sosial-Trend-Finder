@@ -487,12 +487,14 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
    - Disimpan di `related_keywords` (tanpa migration). Daftar lama per pengguna, keyword, dan platform diganti dalam satu transaksi; daftar berumur kurang dari 24 jam dipakai ulang. Hasil kosong tidak meninggalkan baris, jadi diambil lagi pada permintaan berikutnya. Gagal mengambil data tidak menghapus daftar lama.
 7. **Tes**
    - Tes provider dengan HTTP client yang dimock (tanpa memakai kuota asli); satu tes manual terhadap API sungguhan.
+   - Tes manual (butuh `.env`, menulis ke database): `SNAPSHOT_LIVE=1` dan `SNAPSHOT_USER_ID=<uuid>`, tambah `YOUTUBE_LIVE=1` untuk memakai kuota YouTube.
+   - Kuota terukur (30 November 2026, jumlah request dihitung dari klien HTTP): satu snapshot YouTube baru = 1 `search.list` (jatah 100/hari) + 1 `videos.list` (1 unit dari 10.000/hari); hasil pencarian kosong hanya memakai `search.list`. Dalam 24 jam, snapshot yang sama dipakai ulang tanpa request. Jadi paling banyak 100 snapshot YouTube baru per hari untuk **semua** pengguna; dedup berlaku per pengguna, belum dibagi antar-pengguna.
 
 **Selesai bila**
 
-- [ ] YouTube dan Wikipedia mengambil data nyata dan tersimpan di `trend_snapshots`.
-- [ ] Pengajuan Google Trends alpha sudah dikirim dan statusnya tercatat.
-- [ ] Penggunaan kuota harian terukur dan ada strategi penghematan (cache/dedup).
+- [x] YouTube dan Wikipedia mengambil data nyata dan tersimpan di `trend_snapshots`.
+- [x] Pengajuan Google Trends alpha sudah dikirim dan statusnya tercatat.
+- [x] Penggunaan kuota harian terukur dan ada strategi penghematan (cache/dedup).
 
 ### Sprint 4 — Frontend Foundation
 
