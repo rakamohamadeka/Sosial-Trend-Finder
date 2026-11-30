@@ -17,6 +17,8 @@ import (
 	"github.com/rakamohamadeka/social-trend-finder/backend/internal/handler"
 	"github.com/rakamohamadeka/social-trend-finder/backend/internal/pkg/database"
 	"github.com/rakamohamadeka/social-trend-finder/backend/internal/pkg/logger"
+	"github.com/rakamohamadeka/social-trend-finder/backend/internal/repository"
+	"github.com/rakamohamadeka/social-trend-finder/backend/internal/service"
 )
 
 func main() {
@@ -54,7 +56,8 @@ func run() error {
 	app.Use(recoverer.New())
 
 	healthHandler := handler.NewHealthHandler(db)
-	meHandler := handler.NewMeHandler()
+	meHandler := handler.NewMeHandler(service.NewProfileService(repository.NewProfileRepository(db)), log)
+	keywordHandler := handler.NewKeywordHandler(service.NewKeywordService(repository.NewKeywordRepository(db)), log)
 
 	// Publik
 	app.Get("/health", healthHandler.Check)
@@ -62,6 +65,8 @@ func run() error {
 	// Terproteksi
 	api := app.Group("/api/v1", auth.Require())
 	api.Get("/me", meHandler.Get)
+	api.Get("/keywords", keywordHandler.List)
+	api.Get("/keywords/:id", keywordHandler.Get)
 
 	errCh := make(chan error, 1)
 	go func() { errCh <- app.Listen(":" + cfg.Port) }()

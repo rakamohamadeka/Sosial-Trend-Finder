@@ -10,10 +10,10 @@ import (
 // JSONB memakai serializer:json karena simple protocol mengirim []byte sebagai bytea.
 
 type Profile struct {
-	ID        string `gorm:"primaryKey"`
-	Email     string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID        string    `gorm:"primaryKey" json:"id"`
+	Email     string    `json:"email"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type Platform struct {
@@ -25,12 +25,12 @@ type Platform struct {
 }
 
 type Keyword struct {
-	ID        string `gorm:"primaryKey;default:gen_random_uuid()"`
-	UserID    string
-	Term      string
-	Region    string `gorm:"default:ID"`
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID        string    `gorm:"primaryKey;default:gen_random_uuid()" json:"id"`
+	UserID    string    `json:"user_id"`
+	Term      string    `json:"term"`
+	Region    string    `gorm:"default:ID" json:"region"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type SearchJob struct {
