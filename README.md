@@ -319,7 +319,7 @@ cd backend
 cp .env.example .env        # isi sesuai bagian Environment Variables
 # jalankan migration (contoh dengan golang-migrate)
 migrate -path migrations -database "$DATABASE_URL_DIRECT" up
-go run ./cmd/api            # API
+go run ./cmd/api            # API (atau `air` untuk live reload: go install github.com/air-verse/air@latest)
 go run ./cmd/worker         # worker (terminal terpisah)
 
 # 2. Frontend

@@ -20,6 +20,7 @@ Aplikasi web untuk menemukan dan memantau tren keyword (fokus Indonesia). Monore
 Backend (jalankan dari `backend/`, karena `.env` dibaca dari folder kerja):
 
 ```bash
+air                               # API di :8080 dengan live reload (go install github.com/air-verse/air@latest)
 go run ./cmd/api                  # API di :8080
 go run ./cmd/worker               # worker (setelah Sprint 5)
 go test ./...
