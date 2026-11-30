@@ -13,7 +13,7 @@ Aplikasi web untuk menemukan dan memantau tren keyword (fokus Indonesia). Monore
 ## Status saat ini
 
 - Sprint 1 selesai (fondasi, migration `profiles`, JWT middleware, `/api/v1/me`, frontend login + proxy).
-- Sprint 2 (Core Backend) berjalan: langkah 1 (migration), 2 (model, repository), 3 (service), 4 (handler, routing), 5 (validasi, format error), dan 6 (rate limiting, CORS) selesai. Berikutnya langkah 7 (unit test). Ikuti langkah di bagian Roadmap `README.md`, satu langkah per sesi.
+- Sprint 2 (Core Backend) selesai. Berikutnya: **Sprint 3 (Spike Provider Data)**. Ikuti langkah di bagian Roadmap `README.md`, satu langkah per sesi.
 
 ## Perintah
 
