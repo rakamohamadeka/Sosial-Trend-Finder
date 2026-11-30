@@ -173,7 +173,7 @@ Menyimpan riwayat pencarian dan hasil analisis agar dapat dilihat kembali.
 | Platform | Kegunaan | Catatan |
 |---|---|---|
 | YouTube Data API | Tren dan pencarian video | Resmi dan gratis. Sejak 1 Juni 2026, `search.list` punya kuota sendiri: 100 panggilan/hari (tiap halaman tambahan dihitung). `videos.list` 1 unit dari kuota umum 10.000 unit/hari. **Provider pertama.** |
-| Wikipedia Pageviews API | Time series minat per topik/artikel (`id.wikipedia`), daftar artikel terpopuler harian | Resmi, gratis, tanpa API key, data CC0. Wajib User-Agent deskriptif dengan kontak. Batas publik 200 request/menit per User-Agent. Hanya mencakup topik yang punya artikel Wikipedia. **Provider kedua.** |
+| Wikipedia Pageviews API | Time series minat per topik/artikel (`id.wikipedia`), daftar artikel terpopuler harian | Resmi, gratis, tanpa API key, data CC0. Wajib User-Agent deskriptif dengan kontak. Batas 200 request/menit dengan User-Agent patuh (10 tanpa identitas), dikirim satu per satu; ikuti `Retry-After`. Batas ini baru di 2026 dan bisa berubah. Hanya mencakup topik yang punya artikel Wikipedia. **Provider kedua.** |
 | Google Trends API (alpha) | Minat pencarian dengan skala konsisten antar-request | Resmi tetapi alpha dan hanya untuk penguji yang disetujui (perlu mengajukan lewat formulir Google). Ditambahkan **hanya jika** akses disetujui. Jangan memakai pustaka scraping tidak resmi. |
 
 **Keputusan sumber data (gratis):** MVP memakai YouTube dan Wikipedia Pageviews. Ajukan akses Google Trends API alpha secara paralel; karena memakai provider interface, provider baru bisa ditambahkan tanpa mengubah business logic. Definition of Done ("minimal satu provider") sudah terpenuhi oleh dua sumber pertama.
@@ -343,6 +343,7 @@ npm run dev
 | `SUPABASE_JWKS_URL` | Endpoint JWKS untuk validasi JWT |
 | `SUPABASE_JWT_ISSUER` | Issuer yang diharapkan pada token |
 | `YOUTUBE_API_KEY` | API key YouTube Data API |
+| `WIKIPEDIA_CONTACT` | Email/URL kontak untuk User-Agent Wikimedia (dikirim di setiap request) |
 | `OPENAI_API_KEY` | API key OpenAI (tahap lanjutan) |
 | `CORS_ALLOWED_ORIGINS` | Origin yang diizinkan (opsional; browser hanya berbicara ke Nuxt, jadi cukup untuk kebutuhan lain seperti development) |
 
@@ -469,8 +470,10 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
 3. **Wikipedia Pageviews (provider kedua)**
    - Implementasikan provider untuk jumlah kunjungan harian per artikel di `id.wikipedia` (`access=all-access`, `agent=user`).
    - `TrendProvider` hanya untuk tren per keyword (`Term` wajib). Daftar populer tanpa keyword (`mostPopular`, artikel terpopuler harian) ditunda sampai dashboard membutuhkannya, beserta tempat penyimpanannya.
-   - Kirim `User-Agent` deskriptif dengan kontak (nama aplikasi dan email/URL), patuhi batas 200 request/menit, dan tangani 404 (artikel tidak ada) sebagai hasil kosong, bukan error.
-   - Petakan keyword ke judul artikel secara sederhana dan cantumkan bahwa cakupan terbatas pada topik yang punya artikel.
+   - Kirim `User-Agent` deskriptif dengan kontak (nama aplikasi dan email/URL dari env `WIKIPEDIA_CONTACT`), patuhi batas 200 request/menit, dan tangani 404 (artikel tidak ada) sebagai hasil kosong, bukan error.
+   - Petakan keyword ke judul artikel secara sederhana dan cantumkan bahwa cakupan terbatas pada topik yang punya artikel. Pemetaan memakai hasil teratas `opensearch` (redirect diselesaikan); judul terpilih dicatat di parameter.
+   - `From`/`To` adalah tanggal kunjungan (UTC, inklusif), default 30 hari sampai kemarin. Hari yang tidak dikirim API tidak diisi nol (404 atau hari hilang bisa berarti nol maupun belum dimuat; data bisa terlambat lebih dari 24 jam).
+   - `Region` hanya `ID`/kosong: `id.wikipedia` adalah edisi bahasa, bukan pembaca di Indonesia.
 4. **Penyimpanan snapshot**
    - Simpan hasil ke `trend_snapshots` dan `trend_metrics`, termasuk sumber, parameter query (keyword, region, rentang waktu), dan waktu pengambilan.
    - Buat deduplikasi: jangan simpan snapshot yang sama dalam jendela waktu tertentu.
@@ -701,6 +704,7 @@ MVP siap ketika:
 |---|---|---|
 | Google Trends API masih alpha | Akses belum tentu disetujui; scraping tidak resmi bisa rusak atau melanggar ToS | MVP memakai YouTube dan Wikipedia. Ajukan akses alpha di Sprint 3; tambahkan sebagai provider ketiga bila disetujui. |
 | Cakupan Wikipedia terbatas | Hanya topik yang punya artikel yang punya time series | Tampilkan sumber di UI; gunakan YouTube untuk tren video dan keyword lain. |
+| Pemetaan judul Wikipedia sederhana | Keyword bisa terpetakan ke artikel yang kurang tepat (pencocokan awalan) | Tampilkan judul artikel yang dipakai di UI. |
 | Kuota YouTube terbatas | `search.list` maksimal 100 panggilan/hari | Caching, deduplikasi snapshot, batasi pencarian terjadwal. |
 | Kebijakan data YouTube | [Developer Policies](https://developers.google.com/youtube/terms/developer-policies) III.E.4.b/d: statistik yang diambil hanya dengan API key tidak boleh disimpan lebih dari 30 hari. III.E.4.h: dilarang membuat metrik turunan, termasuk skor tren (panduannya masih mengizinkan penjumlahan sederhana). | Hapus atau segarkan data YouTube berumur lebih dari 30 hari (rancang di Sprint 3 langkah 4); grafik historis YouTube maksimal 30 hari. Putuskan sebelum Sprint 6 apakah kategori Rising/Stable/Declining boleh dihitung dari data YouTube. |
 | Nilai tren relatif | Perbandingan tidak valid jika query berbeda | Simpan parameter query; bandingkan hanya dalam satu permintaan. |

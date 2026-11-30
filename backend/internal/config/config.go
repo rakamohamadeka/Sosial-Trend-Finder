@@ -18,6 +18,7 @@ type Config struct {
 	SupabaseJWTIssuer  string
 	CORSAllowedOrigins []string
 	YouTubeAPIKey      string // opsional; hanya dibutuhkan provider YouTube
+	WikipediaContact   string // opsional; kontak User-Agent provider Wikipedia
 }
 
 func Load() (*Config, error) {
@@ -34,6 +35,7 @@ func Load() (*Config, error) {
 		SupabaseJWTIssuer:  os.Getenv("SUPABASE_JWT_ISSUER"),
 		CORSAllowedOrigins: splitCSV(os.Getenv("CORS_ALLOWED_ORIGINS")),
 		YouTubeAPIKey:      os.Getenv("YOUTUBE_API_KEY"),
+		WikipediaContact:   os.Getenv("WIKIPEDIA_CONTACT"),
 	}
 
 	// Untuk saat ini hanya DATABASE_URL yang wajib.

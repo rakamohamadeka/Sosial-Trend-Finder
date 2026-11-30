@@ -168,12 +168,12 @@ func (p *YouTubeProvider) get(ctx context.Context, path string, params map[strin
 
 	resp, err := p.client.Do(req)
 	if err != nil {
-		return nil, transportError(path, err)
+		return nil, transportError(YouTube, path, err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 5<<20))
 	if err != nil {
-		return nil, transportError(path, err)
+		return nil, transportError(YouTube, path, err)
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, youtubeError(path, resp.StatusCode, body)
@@ -184,12 +184,12 @@ func (p *YouTubeProvider) get(ctx context.Context, path string, params map[strin
 	return body, nil
 }
 
-func transportError(path string, err error) error {
+func transportError(name, path string, err error) error {
 	var netErr net.Error
 	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout()) {
-		return fmt.Errorf("youtube %s: %w: %w", path, ErrTimeout, err)
+		return fmt.Errorf("%s %s: %w: %w", name, path, ErrTimeout, err)
 	}
-	return fmt.Errorf("youtube %s: %w", path, err)
+	return fmt.Errorf("%s %s: %w", name, path, err)
 }
 
 // youtubeError hanya meneruskan status dan reason, bukan pesan dari server.
