@@ -11,8 +11,8 @@ async function loadMe() {
   loading.value = true
   try {
     me.value = await api('/me')
-  } catch (e: any) {
-    error.value = e?.statusMessage ?? e?.message ?? 'Gagal memanggil API'
+  } catch (e) {
+    error.value = apiErrorMessage(e)
   } finally {
     loading.value = false
   }

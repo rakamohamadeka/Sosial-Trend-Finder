@@ -523,7 +523,7 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
 
 **Selesai bila**
 
-- [ ] Register, login, dan logout bekerja; halaman terproteksi tidak bisa dibuka tanpa login.
+- [x] Register, login, dan logout bekerja; halaman terproteksi tidak bisa dibuka tanpa login.
 - [ ] Pencarian dari UI membuat job dan statusnya tampil.
 - [ ] Tidak ada URL backend atau secret di tab Network maupun bundle frontend.
 
