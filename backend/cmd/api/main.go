@@ -52,12 +52,12 @@ func run() error {
 	}
 	log.Info("JWKS dimuat")
 
-	app := fiber.New(fiber.Config{AppName: "Social Trend Finder API"})
+	app := fiber.New(fiber.Config{AppName: "Social Trend Finder API", ErrorHandler: handler.ErrorHandler(log)})
 	app.Use(recoverer.New())
 
 	healthHandler := handler.NewHealthHandler(db)
-	meHandler := handler.NewMeHandler(service.NewProfileService(repository.NewProfileRepository(db)), log)
-	keywordHandler := handler.NewKeywordHandler(service.NewKeywordService(repository.NewKeywordRepository(db)), log)
+	meHandler := handler.NewMeHandler(service.NewProfileService(repository.NewProfileRepository(db)))
+	keywordHandler := handler.NewKeywordHandler(service.NewKeywordService(repository.NewKeywordRepository(db)))
 
 	// Publik
 	app.Get("/health", healthHandler.Check)

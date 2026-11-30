@@ -2,19 +2,15 @@ package handler
 
 import (
 	"github.com/gofiber/fiber/v3"
-	"go.uber.org/zap"
 
 	"github.com/rakamohamadeka/social-trend-finder/backend/internal/middleware"
 	"github.com/rakamohamadeka/social-trend-finder/backend/internal/service"
 )
 
-type MeHandler struct {
-	profiles *service.ProfileService
-	log      *zap.Logger
-}
+type MeHandler struct{ profiles *service.ProfileService }
 
-func NewMeHandler(profiles *service.ProfileService, log *zap.Logger) *MeHandler {
-	return &MeHandler{profiles: profiles, log: log}
+func NewMeHandler(profiles *service.ProfileService) *MeHandler {
+	return &MeHandler{profiles: profiles}
 }
 
 func (h *MeHandler) Get(c fiber.Ctx) error {
@@ -23,8 +19,7 @@ func (h *MeHandler) Get(c fiber.Ctx) error {
 
 	p, err := h.profiles.EnsureProfile(c.Context(), userID, email)
 	if err != nil {
-		h.log.Error("ensure profile", zap.Error(err))
-		return writeError(c, fiber.StatusInternalServerError, "internal_error", "terjadi kesalahan")
+		return err
 	}
 	return c.JSON(fiber.Map{
 		"user_id":    p.ID,

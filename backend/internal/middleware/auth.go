@@ -39,7 +39,7 @@ func (a *Auth) Require() func(fiber.Ctx) error {
 	return func(c fiber.Ctx) error {
 		parts := strings.SplitN(c.Get("Authorization"), " ", 2)
 		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || parts[1] == "" {
-			return unauthorized(c, "missing or malformed authorization header")
+			return fiber.NewError(fiber.StatusUnauthorized, "missing or malformed authorization header")
 		}
 
 		claims := &Claims{}
@@ -51,12 +51,12 @@ func (a *Auth) Require() func(fiber.Ctx) error {
 			jwt.WithLeeway(5*time.Second),
 		)
 		if err != nil || !token.Valid {
-			return unauthorized(c, "invalid or expired token")
+			return fiber.NewError(fiber.StatusUnauthorized, "invalid or expired token")
 		}
 
 		sub, err := claims.GetSubject()
 		if err != nil || sub == "" {
-			return unauthorized(c, "invalid token subject")
+			return fiber.NewError(fiber.StatusUnauthorized, "invalid token subject")
 		}
 
 		c.Locals(CtxUserID, sub)
@@ -65,11 +65,3 @@ func (a *Auth) Require() func(fiber.Ctx) error {
 	}
 }
 
-func unauthorized(c fiber.Ctx, msg string) error {
-	return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-		"error": fiber.Map{
-			"code":    "unauthorized",
-			"message": msg,
-		},
-	})
-}
