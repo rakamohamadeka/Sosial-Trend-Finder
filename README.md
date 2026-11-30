@@ -464,10 +464,11 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
    - Buat registry sederhana untuk memilih provider berdasarkan nama platform.
 2. **YouTube Data API (provider pertama)**
    - Buat project di Google Cloud, aktifkan YouTube Data API v3, buat API key, batasi key ke API tersebut, simpan di `YOUTUBE_API_KEY`.
-   - Implementasikan provider dengan `regionCode=ID`. Pakai `videos.list` (chart `mostPopular`, 1 unit) lebih dulu; gunakan `search.list` (100 unit) hanya bila perlu.
+   - Implementasikan provider dengan `regionCode=ID`. Tren per keyword memakai `search.list` (100 unit) lalu `videos.list` untuk statistik (1 unit), sekitar 99 pencarian per hari; hemat lewat deduplikasi. `chart=mostPopular` tidak bisa mencari keyword.
    - Tangani error kuota (`quotaExceeded`) dan timeout dengan jelas.
 3. **Wikipedia Pageviews (provider kedua)**
-   - Implementasikan provider untuk jumlah kunjungan harian per artikel di `id.wikipedia` (`access=all-access`, `agent=user`) dan daftar artikel terpopuler harian.
+   - Implementasikan provider untuk jumlah kunjungan harian per artikel di `id.wikipedia` (`access=all-access`, `agent=user`).
+   - `TrendProvider` hanya untuk tren per keyword (`Term` wajib). Daftar populer tanpa keyword (`mostPopular`, artikel terpopuler harian) ditunda sampai dashboard membutuhkannya, beserta tempat penyimpanannya.
    - Kirim `User-Agent` deskriptif dengan kontak (nama aplikasi dan email/URL), patuhi batas 200 request/menit, dan tangani 404 (artikel tidak ada) sebagai hasil kosong, bukan error.
    - Petakan keyword ke judul artikel secara sederhana dan cantumkan bahwa cakupan terbatas pada topik yang punya artikel.
 4. **Penyimpanan snapshot**
