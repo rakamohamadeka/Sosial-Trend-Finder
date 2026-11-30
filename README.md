@@ -704,7 +704,7 @@ MVP siap ketika:
 
 | Risiko / Keputusan | Dampak | Rencana |
 |---|---|---|
-| Google Trends API masih alpha | Akses belum tentu disetujui; scraping tidak resmi bisa rusak atau melanggar ToS | MVP memakai YouTube dan Wikipedia. Ajukan akses alpha di Sprint 3; tambahkan sebagai provider ketiga bila disetujui. |
+| Google Trends API masih alpha | Akses belum tentu disetujui; scraping tidak resmi bisa rusak atau melanggar ToS | MVP memakai YouTube dan Wikipedia. Ajukan akses lewat [formulir alpha](https://developers.google.com/search/apis/trends#apply); tambahkan sebagai provider ketiga bila disetujui. **Status: pengajuan (non-komersial) dikirim 30 November 2026, menunggu jawaban.** |
 | Cakupan Wikipedia terbatas | Hanya topik yang punya artikel yang punya time series | Tampilkan sumber di UI; gunakan YouTube untuk tren video dan keyword lain. |
 | Pemetaan judul Wikipedia sederhana | Keyword bisa terpetakan ke artikel yang kurang tepat (pencocokan awalan) | Tampilkan judul artikel yang dipakai di UI. |
 | Kuota YouTube terbatas | `search.list` maksimal 100 panggilan/hari | Caching, deduplikasi snapshot, batasi pencarian terjadwal. |
