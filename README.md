@@ -511,17 +511,20 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
    - Tangani 401 (arahkan ke login) dan error umum (toast).
 3. **Layout dan navigasi**
    - Buat layout dashboard (sidebar/header, tombol logout) dengan Nuxt UI.
-4. **Halaman**
+4. **Endpoint pencarian** (dimajukan dari Sprint 5; dikerjakan di sesi tersendiri)
+   - `POST /api/v1/search` memvalidasi input, membuat keyword milik pengguna bila belum ada, lalu mencatat `search_jobs` (status `pending`) dan `search_histories`, dan mengembalikan `job_id`. Tanpa worker dan tanpa memanggil provider.
+   - `GET /api/v1/search/:id` mengembalikan status pencarian milik pengguna.
+5. **Halaman**
    - Dashboard (awalnya kerangka dengan data keyword terbaru).
-   - Keyword Search: input keyword, pilih platform, rentang waktu, tombol cari; tampilkan status dan hasil.
+   - Keyword Search: input keyword, pilih platform, rentang waktu, tombol cari; tampilkan status pencarian.
    - Daftar keyword dan riwayat pencarian dengan pagination.
-5. **State loading dan error**
+6. **State loading dan error**
    - Tambahkan skeleton, empty state, dan penanganan error di setiap halaman.
 
 **Selesai bila**
 
 - [ ] Register, login, dan logout bekerja; halaman terproteksi tidak bisa dibuka tanpa login.
-- [ ] Pencarian dari UI membuat permintaan ke API dan hasilnya tampil.
+- [ ] Pencarian dari UI membuat job dan statusnya tampil.
 - [ ] Tidak ada URL backend atau secret di tab Network maupun bundle frontend.
 
 ### Sprint 5 — Background Worker
@@ -530,9 +533,9 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
 
 **Langkah**
 
-1. **Alur pencarian berbasis job**
-   - `POST /api/v1/search` memvalidasi input, membuat baris `search_jobs` (status `pending`) dan `search_histories`, lalu langsung mengembalikan `job_id`.
-   - `GET /api/v1/search/:id` mengembalikan status dan hasil; frontend melakukan polling berkala.
+1. **Alur pencarian berbasis job** (endpoint dasarnya dibuat di Sprint 4)
+   - Sebelum worker pertama kali dijalankan, bersihkan atau batasi job `pending` yang menumpuk selama pengujian agar kuota YouTube tidak habis.
+   - `GET /api/v1/search/:id` juga mengembalikan hasil; frontend melakukan polling berkala.
 2. **Worker**
    - Buat `cmd/worker/main.go` dengan loop polling dan graceful shutdown.
    - Ambil job dengan satu query atomik:
@@ -565,7 +568,7 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
 
 **Selesai bila**
 
-- [ ] Pencarian dari UI berjalan lewat job dan statusnya berubah `pending → running → done`.
+- [ ] Pencarian dari UI berjalan lewat job, statusnya berubah `pending → running → done`, dan hasilnya tampil.
 - [ ] Dua worker berjalan bersamaan tanpa memproses job yang sama.
 - [ ] Job gagal diulang dengan backoff lalu berakhir `failed` dengan `last_error` terisi.
 - [ ] Worker pool memproses beberapa job sekaligus, berhenti dengan rapi, dan lolos `go test -race`.

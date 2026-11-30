@@ -1,8 +1,7 @@
 <script setup lang="ts">
 const auth = useAuthStore()
 
-const email = ref('')
-const password = ref('')
+const state = reactive({ email: '', password: '' })
 const loading = ref(false)
 const error = ref('')
 
@@ -10,10 +9,10 @@ async function submit() {
   error.value = ''
   loading.value = true
   try {
-    await auth.signIn(email.value, password.value)
+    await auth.signIn(state.email.trim(), state.password)
     await navigateTo('/')
-  } catch (e: any) {
-    error.value = e?.message ?? 'Gagal masuk'
+  } catch (e) {
+    error.value = authErrorMessage(e, 'Gagal masuk. Coba lagi.')
   } finally {
     loading.value = false
   }
@@ -27,18 +26,18 @@ async function submit() {
         <h1 class="text-lg font-semibold">Masuk</h1>
       </template>
 
-      <form class="space-y-4" @submit.prevent="submit">
-        <UFormField label="Email">
-          <UInput v-model="email" type="email" required class="w-full" />
+      <UForm :state="state" :validate="validateCredentials" novalidate class="space-y-4" @submit="submit">
+        <UFormField label="Email" name="email">
+          <UInput v-model="state.email" type="email" autocomplete="email" class="w-full" />
         </UFormField>
-        <UFormField label="Password">
-          <UInput v-model="password" type="password" required class="w-full" />
+        <UFormField label="Password" name="password">
+          <UInput v-model="state.password" type="password" autocomplete="current-password" class="w-full" />
         </UFormField>
 
         <UAlert v-if="error" color="error" variant="subtle" :title="error" />
 
         <UButton type="submit" block :loading="loading">Masuk</UButton>
-      </form>
+      </UForm>
 
       <template #footer>
         <p class="text-sm">
