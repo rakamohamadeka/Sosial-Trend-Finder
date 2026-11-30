@@ -547,14 +547,20 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
 4. **Scheduler**
    - Pasang `robfig/cron`; buat job terjadwal yang memperbarui snapshot keyword yang dipantau.
    - Batasi jumlah panggilan terjadwal agar kuota provider aman.
-5. **Tes**
+5. **Concurrency (goroutine dan channel)**
+   - Worker pool: jumlah goroutine terbatas dan bisa diatur; satu dispatcher mengklaim job dan membaginya lewat channel, hanya saat ada goroutine yang menganggur (agar job tidak terkunci sambil menunggu).
+   - Graceful shutdown: batalkan `context`, berhenti mengklaim job baru, lalu tunggu job yang sedang berjalan dengan `sync.WaitGroup` dan batas waktu.
+   - Ambil data beberapa provider secara paralel; kegagalan satu provider tidak membatalkan hasil provider lain.
+6. **Tes**
    - Tes klaim job (tidak ada pemrosesan ganda saat dua worker berjalan), retry, dan pemulihan job macet.
+   - Tes worker pool dan shutdown dengan provider mock (tanpa memakai kuota asli), dijalankan dengan `go test -race`.
 
 **Selesai bila**
 
 - [ ] Pencarian dari UI berjalan lewat job dan statusnya berubah `pending → running → done`.
 - [ ] Dua worker berjalan bersamaan tanpa memproses job yang sama.
 - [ ] Job gagal diulang dengan backoff lalu berakhir `failed` dengan `last_error` terisi.
+- [ ] Worker pool memproses beberapa job sekaligus, berhenti dengan rapi, dan lolos `go test -race`.
 
 ### Sprint 6 — Trend Analytics
 
@@ -638,6 +644,16 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
 - [ ] Semua poin [Definition of Done](#18-definition-of-done) terpenuhi.
 - [ ] Skenario e2e utama hijau dan checklist security tuntas.
 - [ ] Aplikasi berjalan di production dengan API, worker, dan frontend yang terpisah.
+
+### Setelah MVP — Redis
+
+Dikerjakan setelah semua sprint selesai; MVP tetap tanpa Redis.
+
+- Pakai untuk cache hasil pencarian atau rate limit yang dibagi antar-instance. Antrean job tetap di PostgreSQL.
+- Catat kondisi sebelum dan sesudah (waktu respons, jumlah query atau panggilan provider) sebagai bukti manfaatnya.
+- Aplikasi tetap berjalan bila Redis mati.
+- Data YouTube di cache tetap mengikuti batas penyimpanan di [Risiko](#19-risiko-dan-keputusan-terbuka).
+- Pilih hosting Redis sebelum mulai.
 
 ## 16. Prinsip Pengembangan
 
