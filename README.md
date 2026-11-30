@@ -476,7 +476,9 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
    - `Region` hanya `ID`/kosong: `id.wikipedia` adalah edisi bahasa, bukan pembaca di Indonesia.
 4. **Penyimpanan snapshot**
    - Simpan hasil ke `trend_snapshots` dan `trend_metrics`, termasuk sumber, parameter query (keyword, region, rentang waktu), dan waktu pengambilan.
-   - Buat deduplikasi: jangan simpan snapshot yang sama dalam jendela waktu tertentu.
+   - Buat deduplikasi: jangan simpan snapshot yang sama dalam jendela waktu tertentu. Kunci: pengguna, keyword, platform, dan rentang yang diminta (`query_params.requested_range`, ketelitian hari atau `default`); jendela 24 jam, dicek sebelum memanggil provider. Hasil kosong ikut disimpan.
+   - Snapshot dan metrik disimpan dalam satu transaksi. Snapshot Wikipedia yang tumpang tindih disimpan apa adanya; pembaca mengambil nilai terbaru per `observed_at`.
+   - Data YouTube berumur lebih dari 29 hari dihapus saat API start lalu tiap jam (pindah ke worker di Sprint 5). Query penghapusan ini satu-satunya yang sengaja tidak memfilter `user_id`.
 5. **Google Trends API alpha (paralel, tidak memblokir)**
    - Ajukan akses lewat formulir alpha Google dengan use case yang jelas (riset tren keyword Indonesia untuk content creator).
    - Catat status pengajuan di bagian [Risiko](#19-risiko-dan-keputusan-terbuka). Jika disetujui, tambahkan sebagai provider ketiga; jika tidak, MVP tetap berjalan.
@@ -706,7 +708,7 @@ MVP siap ketika:
 | Cakupan Wikipedia terbatas | Hanya topik yang punya artikel yang punya time series | Tampilkan sumber di UI; gunakan YouTube untuk tren video dan keyword lain. |
 | Pemetaan judul Wikipedia sederhana | Keyword bisa terpetakan ke artikel yang kurang tepat (pencocokan awalan) | Tampilkan judul artikel yang dipakai di UI. |
 | Kuota YouTube terbatas | `search.list` maksimal 100 panggilan/hari | Caching, deduplikasi snapshot, batasi pencarian terjadwal. |
-| Kebijakan data YouTube | [Developer Policies](https://developers.google.com/youtube/terms/developer-policies) III.E.4.b/d: statistik yang diambil hanya dengan API key tidak boleh disimpan lebih dari 30 hari. III.E.4.h: dilarang membuat metrik turunan, termasuk skor tren (panduannya masih mengizinkan penjumlahan sederhana). | Hapus atau segarkan data YouTube berumur lebih dari 30 hari (rancang di Sprint 3 langkah 4); grafik historis YouTube maksimal 30 hari. Putuskan sebelum Sprint 6 apakah kategori Rising/Stable/Declining boleh dihitung dari data YouTube. |
+| Kebijakan data YouTube | [Developer Policies](https://developers.google.com/youtube/terms/developer-policies) III.E.4.b/d: statistik yang diambil hanya dengan API key tidak boleh disimpan lebih dari 30 hari. III.E.4.h: dilarang membuat metrik turunan, termasuk skor tren (panduannya masih mengizinkan penjumlahan sederhana). | API menghapus data YouTube berumur lebih dari 29 hari (tiap jam); bila API mati, penghapusan tertunda sampai dinyalakan lagi. Grafik historis YouTube maksimal 30 hari. Putuskan sebelum Sprint 6 apakah kategori Rising/Stable/Declining boleh dihitung dari data YouTube. |
 | Nilai tren relatif | Perbandingan tidak valid jika query berbeda | Simpan parameter query; bandingkan hanya dalam satu permintaan. |
 | Supabase Free di-pause | Aplikasi tidak bisa diakses | Pantau aktivitas; siapkan opsi upgrade/migrasi. |
 | Biaya OpenAI | Biaya tak terkendali | Caching, batas per pengguna, aktifkan setelah data stabil. |

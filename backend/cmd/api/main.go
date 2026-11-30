@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"go.uber.org/zap"
 
 	"github.com/gofiber/fiber/v3/middleware/cors"
 	recoverer "github.com/gofiber/fiber/v3/middleware/recover"
@@ -77,6 +78,11 @@ func run() error {
 	api.Get("/keywords", keywordHandler.List)
 	api.Get("/keywords/:id", keywordHandler.Get)
 
+	// shortcut: dijalankan API selama worker belum ada; pindahkan ke cmd/worker di Sprint 5.
+	purgeCtx, stopPurge := context.WithCancel(context.Background())
+	defer stopPurge()
+	go purgeExpired(purgeCtx, log, service.NewSnapshotService(nil, repository.NewSnapshotRepository(db), nil))
+
 	errCh := make(chan error, 1)
 	go func() { errCh <- app.Listen(":" + cfg.Port) }()
 
@@ -99,4 +105,22 @@ func run() error {
 		_ = sqlDB.Close()
 	}
 	return nil
+}
+
+// purgeExpired menghapus data kedaluwarsa saat start lalu tiap jam, sampai ctx dibatalkan.
+func purgeExpired(ctx context.Context, log *zap.Logger, snapshots *service.SnapshotService) {
+	ticker := time.NewTicker(time.Hour)
+	defer ticker.Stop()
+	for {
+		if n, err := snapshots.PurgeExpired(ctx); err != nil {
+			log.Error("gagal menghapus data kedaluwarsa", zap.Error(err))
+		} else if n > 0 {
+			log.Info("data kedaluwarsa dihapus", zap.Int64("snapshots", n))
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }
