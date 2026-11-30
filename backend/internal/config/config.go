@@ -17,6 +17,7 @@ type Config struct {
 	SupabaseJWKSURL    string
 	SupabaseJWTIssuer  string
 	CORSAllowedOrigins []string
+	YouTubeAPIKey      string // opsional; hanya dibutuhkan provider YouTube
 }
 
 func Load() (*Config, error) {
@@ -32,6 +33,7 @@ func Load() (*Config, error) {
 		SupabaseJWKSURL:    os.Getenv("SUPABASE_JWKS_URL"),
 		SupabaseJWTIssuer:  os.Getenv("SUPABASE_JWT_ISSUER"),
 		CORSAllowedOrigins: splitCSV(os.Getenv("CORS_ALLOWED_ORIGINS")),
+		YouTubeAPIKey:      os.Getenv("YOUTUBE_API_KEY"),
 	}
 
 	// Untuk saat ini hanya DATABASE_URL yang wajib.

@@ -4,7 +4,16 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
+)
+
+// Error yang bisa dibedakan pemanggil dengan errors.Is.
+var (
+	ErrQuotaExceeded = errors.New("provider quota exceeded") // jangan coba lagi sampai kuota direset
+	ErrRateLimited   = errors.New("provider rate limited")   // coba lagi dengan jeda
+	ErrTimeout       = errors.New("provider timeout")
+	ErrNotSupported  = errors.New("not supported by provider")
 )
 
 // Kode platform; harus sama dengan seed tabel platforms (migration 000002).

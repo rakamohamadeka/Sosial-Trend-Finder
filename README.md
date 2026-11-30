@@ -686,6 +686,7 @@ MVP siap ketika:
 | Google Trends API masih alpha | Akses belum tentu disetujui; scraping tidak resmi bisa rusak atau melanggar ToS | MVP memakai YouTube dan Wikipedia. Ajukan akses alpha di Sprint 3; tambahkan sebagai provider ketiga bila disetujui. |
 | Cakupan Wikipedia terbatas | Hanya topik yang punya artikel yang punya time series | Tampilkan sumber di UI; gunakan YouTube untuk tren video dan keyword lain. |
 | Kuota YouTube terbatas | `search.list` maksimal 100 panggilan/hari | Caching, deduplikasi snapshot, batasi pencarian terjadwal. |
+| Kebijakan data YouTube | [Developer Policies](https://developers.google.com/youtube/terms/developer-policies) III.E.4.b/d: statistik yang diambil hanya dengan API key tidak boleh disimpan lebih dari 30 hari. III.E.4.h: dilarang membuat metrik turunan, termasuk skor tren (panduannya masih mengizinkan penjumlahan sederhana). | Hapus atau segarkan data YouTube berumur lebih dari 30 hari (rancang di Sprint 3 langkah 4); grafik historis YouTube maksimal 30 hari. Putuskan sebelum Sprint 6 apakah kategori Rising/Stable/Declining boleh dihitung dari data YouTube. |
 | Nilai tren relatif | Perbandingan tidak valid jika query berbeda | Simpan parameter query; bandingkan hanya dalam satu permintaan. |
 | Supabase Free di-pause | Aplikasi tidak bisa diakses | Pantau aktivitas; siapkan opsi upgrade/migrasi. |
 | Biaya OpenAI | Biaya tak terkendali | Caching, batas per pengguna, aktifkan setelah data stabil. |
