@@ -16,6 +16,11 @@ const columns: TableColumn<Keyword>[] = [
     <UAlert v-if="error" color="error" variant="subtle" :title="error" :actions="[{ label: 'Coba lagi', onClick: load }]" />
 
     <UTable v-else :data="items" :columns="columns" :loading="loading" empty="Belum ada keyword.">
+      <template #loading>
+        <div class="space-y-2" role="status" aria-label="Memuat">
+          <USkeleton v-for="n in 5" :key="n" class="h-6 w-full" />
+        </div>
+      </template>
       <template #created_at-cell="{ row }">{{ formatDate(row.original.created_at) }}</template>
     </UTable>
 

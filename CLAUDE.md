@@ -13,7 +13,7 @@ Aplikasi web untuk menemukan dan memantau tren keyword (fokus Indonesia). Monore
 ## Status saat ini
 
 - Sprint 1 selesai (fondasi, migration `profiles`, JWT middleware, `/api/v1/me`, frontend login + proxy).
-- Sprint 2 (Core Backend) dan Sprint 3 (Spike Provider Data) selesai; Google Trends alpha masih menunggu jawaban. Berikutnya: **Sprint 4 (Frontend Foundation)**. Ikuti langkah di bagian Roadmap `README.md`, satu langkah per sesi.
+- Sprint 2 (Core Backend), Sprint 3 (Spike Provider Data), dan Sprint 4 (Frontend Foundation) selesai; Google Trends alpha masih menunggu jawaban. Berikutnya: **Sprint 5 (Background Worker)**. Ikuti langkah di bagian Roadmap `README.md`, satu langkah per sesi.
 
 ## Perintah
 

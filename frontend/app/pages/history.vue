@@ -18,6 +18,11 @@ const columns: TableColumn<Search>[] = [
     <UAlert v-if="error" color="error" variant="subtle" :title="error" :actions="[{ label: 'Coba lagi', onClick: load }]" />
 
     <UTable v-else :data="items" :columns="columns" :loading="loading" empty="Belum ada riwayat pencarian.">
+      <template #loading>
+        <div class="space-y-2" role="status" aria-label="Memuat">
+          <USkeleton v-for="n in 5" :key="n" class="h-6 w-full" />
+        </div>
+      </template>
       <template #term-cell="{ row }">
         <ULink v-if="row.original.job_id" :to="{ path: '/search', query: { job: row.original.job_id } }" class="text-primary">
           {{ row.original.term }}

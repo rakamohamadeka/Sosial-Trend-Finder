@@ -78,7 +78,9 @@ watch(jobId, loadStatus, { immediate: true })
       <template #header>Status pencarian</template>
 
       <UAlert v-if="statusError" color="error" variant="subtle" :title="statusError" class="mb-4" />
-      <p v-if="loading && !search">Memuat...</p>
+      <div v-if="loading && !search" class="space-y-2" role="status" aria-label="Memuat">
+        <USkeleton v-for="n in 5" :key="n" class="h-6 w-full" />
+      </div>
       <dl v-if="search" class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2" aria-live="polite">
         <dt class="text-muted">Keyword</dt>
         <dd class="break-all">{{ search.term }}</dd>

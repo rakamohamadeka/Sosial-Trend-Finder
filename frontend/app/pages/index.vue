@@ -27,9 +27,11 @@ onMounted(load)
     <UCard>
       <template #header>Keyword terbaru</template>
 
-      <p v-if="loading">Memuat...</p>
-      <UAlert v-else-if="error" color="error" variant="subtle" :title="error" />
-      <p v-else-if="!keywords.length" class="text-muted">Belum ada keyword.</p>
+      <div v-if="loading" class="space-y-2" role="status" aria-label="Memuat">
+        <USkeleton v-for="n in 5" :key="n" class="h-6 w-full" />
+      </div>
+      <UAlert v-else-if="error" color="error" variant="subtle" :title="error" :actions="[{ label: 'Coba lagi', onClick: load }]" />
+      <UEmpty v-else-if="!keywords.length" icon="i-lucide-tags" title="Belum ada keyword." description="Keyword muncul di sini setelah Anda mencarinya." />
       <ul v-else class="divide-y divide-default">
         <li v-for="keyword in keywords" :key="keyword.id" class="flex justify-between gap-4 py-2">
           <span class="break-all">{{ keyword.term }}</span>
@@ -38,9 +40,6 @@ onMounted(load)
       </ul>
     </UCard>
 
-    <div class="flex gap-2">
-      <UButton to="/search" icon="i-lucide-search">Cari keyword</UButton>
-      <UButton v-if="error" color="neutral" variant="outline" @click="load">Coba lagi</UButton>
-    </div>
+    <UButton to="/search" icon="i-lucide-search">Cari keyword</UButton>
   </div>
 </template>

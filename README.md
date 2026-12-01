@@ -529,8 +529,8 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
 **Selesai bila**
 
 - [x] Register, login, dan logout bekerja; halaman terproteksi tidak bisa dibuka tanpa login.
-- [ ] Pencarian dari UI membuat job dan statusnya tampil.
-- [ ] Tidak ada URL backend atau secret di tab Network maupun bundle frontend.
+- [x] Pencarian dari UI membuat job dan statusnya tampil.
+- [x] Tidak ada URL backend atau secret di tab Network maupun bundle frontend.
 
 ### Sprint 5 — Background Worker
 

@@ -23,6 +23,12 @@ export function usePagedList<T>(path: string, limit = 20) {
       const res = await api<{ data: T[], meta: { total: number } }>(path, { query: { page: page.value, limit } })
       // Abaikan balasan lama bila halaman sudah berganti.
       if (request !== latest) return
+      // ?page= melewati halaman terakhir: pindah ke sana, jangan tampilkan daftar kosong.
+      const last = Math.ceil(res.meta.total / limit)
+      if (last && page.value > last) {
+        await router.replace({ query: { ...route.query, page: last } })
+        return
+      }
       items.value = res.data
       total.value = res.meta.total
     } catch (e) {
