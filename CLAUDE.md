@@ -77,6 +77,7 @@ Layering wajib: `Handler -> Service -> Repository -> Database`.
 - Format dengan `gofmt`; jalankan `go vet ./...` sebelum commit.
 
 **Frontend**
+- Desain UI mengikuti `design.md` (warna, tipografi, komponen, layout, grafik, state, aksesibilitas). Baca sebelum membuat atau mengubah tampilan.
 - TypeScript, Vue Composition API (`<script setup lang="ts">`).
 - Panggilan API lewat composable `useApi` (menyertakan Bearer Token dan menangani 401). Jangan memanggil backend langsung.
 - State global di Pinia (`app/stores`). Komponen UI memakai Nuxt UI.
