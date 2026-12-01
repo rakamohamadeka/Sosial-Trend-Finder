@@ -60,6 +60,7 @@ func run() error {
 	healthHandler := handler.NewHealthHandler(db)
 	meHandler := handler.NewMeHandler(service.NewProfileService(repository.NewProfileRepository(db)))
 	keywordHandler := handler.NewKeywordHandler(service.NewKeywordService(repository.NewKeywordRepository(db)))
+	searchHandler := handler.NewSearchHandler(service.NewSearchService(repository.NewSearchRepository(db)))
 
 	// Publik
 	app.Get("/health", healthHandler.Check)
@@ -77,6 +78,8 @@ func run() error {
 	api.Get("/me", meHandler.Get)
 	api.Get("/keywords", keywordHandler.List)
 	api.Get("/keywords/:id", keywordHandler.Get)
+	api.Post("/search", searchHandler.Create)
+	api.Get("/search/:id", searchHandler.Get)
 
 	// shortcut: dijalankan API selama worker belum ada; pindahkan ke cmd/worker di Sprint 5.
 	purgeCtx, stopPurge := context.WithCancel(context.Background())

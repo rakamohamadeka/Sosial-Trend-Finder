@@ -514,6 +514,9 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
 4. **Endpoint pencarian** (dimajukan dari Sprint 5; dikerjakan di sesi tersendiri)
    - `POST /api/v1/search` memvalidasi input, membuat keyword milik pengguna bila belum ada, lalu mencatat `search_jobs` (status `pending`) dan `search_histories`, dan mengembalikan `job_id`. Tanpa worker dan tanpa memanggil provider.
    - `GET /api/v1/search/:id` mengembalikan status pencarian milik pengguna.
+   - Body `POST`: `term` (diubah ke huruf kecil, spasi dirapikan, maksimal 100 karakter), `platform` (`youtube` atau `wikipedia`), `time_range` (`default`, `7d`, `30d`, `90d`). Region selalu `ID`. Balasan `202` dengan `job_id` dan `status`.
+   - `:id` adalah `job_id`. `last_error` tidak dikirim ke klien.
+   - Bila job untuk keyword, platform, dan rentang yang sama masih `pending` atau `running`, `job_id` itu dikembalikan tanpa membuat job atau riwayat baru.
 5. **Halaman**
    - Dashboard (awalnya kerangka dengan data keyword terbaru).
    - Keyword Search: input keyword, pilih platform, rentang waktu, tombol cari; tampilkan status pencarian.
