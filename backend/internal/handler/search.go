@@ -41,6 +41,23 @@ func (h *SearchHandler) Create(c fiber.Ctx) error {
 	return c.Status(fiber.StatusAccepted).JSON(fiber.Map{"data": fiber.Map{"job_id": jobID, "status": status}})
 }
 
+func (h *SearchHandler) History(c fiber.Ctx) error {
+	userID, _ := c.Locals(middleware.CtxUserID).(string)
+
+	page, limit, err := parseList(c)
+	if err != nil {
+		return err
+	}
+	result, err := h.searches.History(c.Context(), userID, page, limit)
+	if err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{
+		"data": result.Items,
+		"meta": fiber.Map{"page": result.Page, "limit": result.Limit, "total": result.Total},
+	})
+}
+
 func (h *SearchHandler) Get(c fiber.Ctx) error {
 	userID, _ := c.Locals(middleware.CtxUserID).(string)
 

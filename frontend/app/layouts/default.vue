@@ -4,9 +4,11 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 const auth = useAuthStore()
 const route = useRoute()
 
-// Halaman lain ditambahkan di sini saat dibuat (Sprint 4 langkah 5).
 const items: NavigationMenuItem[] = [
   { label: 'Dashboard', icon: 'i-lucide-layout-dashboard', to: '/' },
+  { label: 'Pencarian', icon: 'i-lucide-search', to: '/search' },
+  { label: 'Keyword', icon: 'i-lucide-tags', to: '/keywords' },
+  { label: 'Riwayat', icon: 'i-lucide-history', to: '/history' },
 ]
 const title = computed(() => items.find(item => item.to === route.path)?.label)
 

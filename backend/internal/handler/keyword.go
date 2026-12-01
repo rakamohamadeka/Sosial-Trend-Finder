@@ -17,6 +17,21 @@ type listQuery struct {
 	Limit *int `query:"limit" validate:"omitempty,min=1"`
 }
 
+// parseList membaca page dan limit; 0 berarti tidak dikirim.
+func parseList(c fiber.Ctx) (page, limit int, err error) {
+	var q listQuery
+	if c.Bind().Query(&q) != nil || validate.Struct(q) != nil {
+		return 0, 0, fiber.NewError(fiber.StatusBadRequest, "page dan limit harus bilangan bulat minimal 1")
+	}
+	if q.Page != nil {
+		page = *q.Page
+	}
+	if q.Limit != nil {
+		limit = *q.Limit
+	}
+	return page, limit, nil
+}
+
 type KeywordHandler struct{ keywords *service.KeywordService }
 
 func NewKeywordHandler(keywords *service.KeywordService) *KeywordHandler {
@@ -26,16 +41,9 @@ func NewKeywordHandler(keywords *service.KeywordService) *KeywordHandler {
 func (h *KeywordHandler) List(c fiber.Ctx) error {
 	userID, _ := c.Locals(middleware.CtxUserID).(string)
 
-	var q listQuery
-	if c.Bind().Query(&q) != nil || validate.Struct(q) != nil {
-		return fiber.NewError(fiber.StatusBadRequest, "page dan limit harus bilangan bulat minimal 1")
-	}
-	var page, limit int
-	if q.Page != nil {
-		page = *q.Page
-	}
-	if q.Limit != nil {
-		limit = *q.Limit
+	page, limit, err := parseList(c)
+	if err != nil {
+		return err
 	}
 
 	result, err := h.keywords.List(c.Context(), userID, page, limit)

@@ -80,6 +80,7 @@ func run() error {
 	api.Get("/keywords/:id", keywordHandler.Get)
 	api.Post("/search", searchHandler.Create)
 	api.Get("/search/:id", searchHandler.Get)
+	api.Get("/history", searchHandler.History)
 
 	// shortcut: dijalankan API selama worker belum ada; pindahkan ke cmd/worker di Sprint 5.
 	purgeCtx, stopPurge := context.WithCancel(context.Background())

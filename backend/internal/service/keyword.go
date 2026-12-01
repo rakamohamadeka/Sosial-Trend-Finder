@@ -26,13 +26,16 @@ func NewKeywordService(repo repository.KeywordRepository) *KeywordService {
 	return &KeywordService{repo: repo}
 }
 
-// List menormalkan page dan limit: nilai di bawah 1 memakai bawaan, nilai terlalu besar dipotong.
-func (s *KeywordService) List(ctx context.Context, userID string, page, limit int) (*KeywordPage, error) {
+// normalizePage: nilai di bawah 1 memakai bawaan, nilai terlalu besar dipotong.
+func normalizePage(page, limit int) (int, int) {
 	if limit < 1 {
 		limit = defaultLimit
 	}
-	limit = min(limit, maxLimit)
-	page = min(max(page, 1), maxPage)
+	return min(max(page, 1), maxPage), min(limit, maxLimit)
+}
+
+func (s *KeywordService) List(ctx context.Context, userID string, page, limit int) (*KeywordPage, error) {
+	page, limit = normalizePage(page, limit)
 
 	items, total, err := s.repo.List(ctx, userID, limit, (page-1)*limit)
 	if err != nil {

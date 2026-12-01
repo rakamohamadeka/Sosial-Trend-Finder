@@ -41,6 +41,23 @@ func (s *SearchService) Create(ctx context.Context, userID, term, platform, time
 	})
 }
 
+type HistoryPage struct {
+	Items []repository.Search
+	Page  int
+	Limit int
+	Total int64
+}
+
+func (s *SearchService) History(ctx context.Context, userID string, page, limit int) (*HistoryPage, error) {
+	page, limit = normalizePage(page, limit)
+
+	items, total, err := s.repo.List(ctx, userID, limit, (page-1)*limit)
+	if err != nil {
+		return nil, err
+	}
+	return &HistoryPage{Items: items, Page: page, Limit: limit, Total: total}, nil
+}
+
 // Get mengembalikan repository.ErrNotFound bila job tidak ada atau milik pengguna lain.
 func (s *SearchService) Get(ctx context.Context, userID, jobID string) (*repository.Search, error) {
 	return s.repo.FindByJobID(ctx, userID, jobID)

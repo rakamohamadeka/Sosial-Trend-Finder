@@ -521,6 +521,8 @@ Setiap sprint berisi **Tujuan**, **Langkah** (berurutan, dikerjakan satu per sat
    - Dashboard (awalnya kerangka dengan data keyword terbaru).
    - Keyword Search: input keyword, pilih platform, rentang waktu, tombol cari; tampilkan status pencarian.
    - Daftar keyword dan riwayat pencarian dengan pagination.
+   - `GET /api/v1/history` (`page`, `limit`) dibuat di langkah ini; `job_id` dan `status` kosong bila job-nya sudah dihapus.
+   - Status pencarian diperbarui lewat tombol; polling otomatis menyusul di Sprint 5.
 6. **State loading dan error**
    - Tambahkan skeleton, empty state, dan penanganan error di setiap halaman.
 

@@ -34,6 +34,13 @@ func (fakeSearches) FindByJobID(_ context.Context, userID, id string) (*reposito
 	return nil, repository.ErrNotFound
 }
 
+func (fakeSearches) List(_ context.Context, userID string, limit, offset int) ([]repository.Search, int64, error) {
+	if userID != "user-a" || limit != 100 || offset != 100 {
+		return nil, 0, repository.ErrNotFound
+	}
+	return []repository.Search{}, 0, nil
+}
+
 func TestSearch(t *testing.T) {
 	h := NewSearchHandler(service.NewSearchService(fakeSearches{}))
 	const ok = `{"term":"kopi","platform":"youtube","time_range":"7d"`
@@ -51,6 +58,8 @@ func TestSearch(t *testing.T) {
 		{"status milik sendiri", "user-a", "GET", "/search/" + ownedID, "", 200},
 		{"status milik orang lain", "user-b", "GET", "/search/" + ownedID, "", 404},
 		{"id bukan uuid", "user-a", "GET", "/search/abc", "", 400},
+		{"riwayat: pemilik dari token, limit dipotong", "user-a", "GET", "/history?page=2&limit=5000&user_id=user-b", "", 200},
+		{"riwayat: page salah", "user-a", "GET", "/history?page=0", "", 400},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -61,6 +70,7 @@ func TestSearch(t *testing.T) {
 			})
 			app.Post("/search", h.Create)
 			app.Get("/search/:id", h.Get)
+			app.Get("/history", h.History)
 
 			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
 			req.Header.Set("Content-Type", "application/json")

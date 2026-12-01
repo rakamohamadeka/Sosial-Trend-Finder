@@ -43,6 +43,9 @@ type SearchRepository interface {
 	// Bila job yang sama masih pending/running, job itu dikembalikan tanpa menulis job baru.
 	Create(ctx context.Context, s NewSearch) (jobID, status string, err error)
 	FindByJobID(ctx context.Context, userID, jobID string) (*Search, error)
+	// List mengembalikan satu halaman riwayat milik userID beserta jumlah totalnya.
+	// JobID dan Status kosong bila job-nya sudah dihapus.
+	List(ctx context.Context, userID string, limit, offset int) ([]Search, int64, error)
 }
 
 type searchRepository struct{ db *gorm.DB }
@@ -110,10 +113,11 @@ func (r *searchRepository) Create(ctx context.Context, s NewSearch) (string, str
 }
 
 // searchScope menggabungkan riwayat dengan job-nya, hanya milik userID.
+// LEFT JOIN agar riwayat tetap ada setelah job dibersihkan.
 func searchScope(db *gorm.DB, userID string) *gorm.DB {
 	return db.Table("search_histories AS h").
-		Select("j.id AS job_id, j.status, h.keyword_id, k.term, p.code AS platform, h.time_range, h.created_at").
-		Joins("JOIN search_jobs j ON j.id = h.job_id AND j.user_id = h.user_id").
+		Select("COALESCE(j.id::text, '') AS job_id, COALESCE(j.status, '') AS status, h.keyword_id, k.term, p.code AS platform, h.time_range, h.created_at").
+		Joins("LEFT JOIN search_jobs j ON j.id = h.job_id AND j.user_id = h.user_id").
 		Joins("JOIN keywords k ON k.id = h.keyword_id AND k.user_id = h.user_id").
 		Joins("JOIN platforms p ON p.id = h.platform_id").
 		Where("h.user_id = ?", userID)
@@ -129,6 +133,25 @@ func takeSearch(db *gorm.DB) (*Search, error) {
 		return nil, ErrNotFound
 	}
 	return &rows[0], nil
+}
+
+func (r *searchRepository) List(ctx context.Context, userID string, limit, offset int) ([]Search, int64, error) {
+	db := r.db.WithContext(ctx)
+
+	var total int64
+	if err := db.Model(&model.SearchHistory{}).Where("user_id = ?", userID).Count(&total).Error; err != nil {
+		return nil, 0, fmt.Errorf("count search histories: %w", err)
+	}
+
+	items := []Search{} // slice kosong, bukan null di JSON
+	err := searchScope(db, userID).
+		Order("h.created_at DESC, h.id").
+		Limit(limit).Offset(offset).
+		Scan(&items).Error
+	if err != nil {
+		return nil, 0, fmt.Errorf("list search histories: %w", err)
+	}
+	return items, total, nil
 }
 
 func (r *searchRepository) FindByJobID(ctx context.Context, userID, jobID string) (*Search, error) {
