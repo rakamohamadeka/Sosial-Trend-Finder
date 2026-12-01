@@ -1,4 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: false })
+
 const auth = useAuthStore()
 
 const state = reactive({ email: '', password: '' })
@@ -21,6 +23,7 @@ async function submit() {
 
 <template>
   <div class="min-h-screen flex items-center justify-center p-4">
+    <UColorModeButton class="fixed top-4 right-4" />
     <UCard class="w-full max-w-sm">
       <template #header>
         <h1 class="text-lg font-semibold">Masuk</h1>

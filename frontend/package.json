@@ -10,6 +10,7 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
+    "@iconify-json/lucide": "^1.2.162",
     "@nuxt/ui": "^4.13.1",
     "@pinia/nuxt": "^1.0.3",
     "@supabase/supabase-js": "^2.119.2",

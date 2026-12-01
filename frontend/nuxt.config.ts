@@ -10,6 +10,9 @@ export default defineNuxtConfig({
   modules: ['@nuxt/ui', '@pinia/nuxt'],
   css: ['~/assets/css/main.css'],
 
+  // Default untuk ssr:false adalah API Iconify; pakai paket ikon lokal lewat Nitro.
+  icon: { provider: 'server' },
+
   runtimeConfig: {
     // Privat: hanya terbaca di server Nuxt, tidak dikirim ke browser.
     apiBase: '',

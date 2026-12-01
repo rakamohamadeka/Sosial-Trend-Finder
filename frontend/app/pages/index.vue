@@ -1,5 +1,4 @@
 <script setup lang="ts">
-const auth = useAuthStore()
 const { api } = useApi()
 
 const me = ref<unknown>(null)
@@ -18,21 +17,11 @@ async function loadMe() {
   }
 }
 
-async function logout() {
-  await auth.signOut()
-  await navigateTo('/login')
-}
-
 onMounted(loadMe)
 </script>
 
 <template>
-  <div class="max-w-xl mx-auto p-6 space-y-4">
-    <div class="flex items-center justify-between">
-      <h1 class="text-xl font-semibold">Social Trend Finder</h1>
-      <UButton color="neutral" variant="outline" @click="logout">Keluar</UButton>
-    </div>
-
+  <div class="max-w-xl space-y-4">
     <UCard>
       <template #header>Respons GET /api/v1/me</template>
       <p v-if="loading">Memuat...</p>
